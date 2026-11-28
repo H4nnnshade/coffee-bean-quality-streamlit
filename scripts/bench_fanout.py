@@ -58,9 +58,11 @@ from services import predictor  # noqa: E402
 from services.predictor import _predict_one_model, predict_all_models  # noqa: E402
 
 # Sample image path comes from the environment, never from a baked absolute path.
-# Unset -> a synthetic image is generated, so the benchmark still runs anywhere.
+# Unset -> hard error: a silent synthetic fallback makes the artifact claim
+# "benchmark on a real bean image" while measuring noise. Pass --synthetic to
+# ask for noise explicitly.
 SAMPLE_ENV = "COFFEE_SAMPLE_IMAGE"
-DEFAULT_SAMPLE = Path(os.getenv(SAMPLE_ENV, ""))
+DEFAULT_SAMPLE = os.getenv(SAMPLE_ENV, "").strip()
 
 
 def _sample_label(p) -> str:
@@ -91,11 +93,26 @@ def _current_rss_mb() -> float:
         return _peak_rss_mb()
 
 
-def _load_image(path: Path) -> Image.Image:
-    if str(path) and path.is_file():
+def _load_image(path: Path, allow_synthetic: bool = False) -> Image.Image:
+    """Load the benchmark sample. Never degrade to noise without being asked.
+
+    A synthetic image silently substituted for a missing dataset turns every
+    latency/RSS figure into a measurement of np.random noise. So: real file,
+    or explicit --synthetic, or hard error.
+    """
+    # Path("") normalizes to Path("."), so str(path) is "." and not empty.
+    # Normalize before it reaches the operator-facing message.
+    raw = "" if str(path) in ("", ".") else str(path)
+    if raw and path.is_file():
         return Image.open(path).convert("RGB")
-    arr = np.random.randint(50, 200, (256, 256, 3), dtype=np.uint8)
-    return Image.fromarray(arr, "RGB")
+    if allow_synthetic:
+        arr = np.random.randint(50, 200, (256, 256, 3), dtype=np.uint8)
+        return Image.fromarray(arr, "RGB")
+    raise SystemExit(
+        f"Sampel benchmark tidak ditemukan: {raw or '<kosong>'}. "
+        f"Set {SAMPLE_ENV}=/path/ke/citra.jpg (atau pakai --sample PATH). "
+        "Pakai --synthetic hanya bila memang ingin mengukur noise."
+    )
 
 
 def _torch_threads() -> int:
@@ -195,7 +212,7 @@ def _run_worker_sweep(
 
 
 def mode_latency(args: argparse.Namespace) -> Dict[str, Any]:
-    image = _load_image(Path(args.sample))
+    image = _load_image(Path(args.sample), args.synthetic)
     workers = [int(w) for w in args.workers.split(",") if w.strip()]
     rss_start = _peak_rss_mb()
 
@@ -256,7 +273,7 @@ def _parity_delta(a: Any, b: Any) -> float:
 
 def mode_rss(args: argparse.Namespace) -> Dict[str, Any]:
     """Cold-load peak RSS of a fresh interpreter walking the fan-out path."""
-    image = _load_image(Path(args.sample))
+    image = _load_image(Path(args.sample), args.synthetic)
     rss_before = _peak_rss_mb()
     start = time.perf_counter()
     previous = predictor.ENABLE_PARALLEL
@@ -291,7 +308,7 @@ def mode_rss3(args: argparse.Namespace) -> Dict[str, Any]:
     berurutan: RSS akhir - pasca-warm <= 5 MB". Measured in a fresh interpreter
     per branch so ru_maxrss is attributable to this branch only.
     """
-    image = _load_image(Path(args.sample))
+    image = _load_image(Path(args.sample), args.synthetic)
     rss_before = _current_rss_mb()
     previous = predictor.ENABLE_PARALLEL
     predictor.ENABLE_PARALLEL = bool(args.parallel)
@@ -352,7 +369,7 @@ def mode_drift(args: argparse.Namespace) -> Dict[str, Any]:
     One split per process: measuring three splits in one interpreter makes every
     baseline after the first one contaminated by the previous split's allocations.
     """
-    image = _load_image(Path(args.sample))
+    image = _load_image(Path(args.sample), args.synthetic)
     previous = predictor.ENABLE_PARALLEL
     predictor.ENABLE_PARALLEL = bool(args.parallel)
     try:
@@ -392,6 +409,11 @@ def main() -> int:
     parser.add_argument("--iters", type=int, default=20)
     parser.add_argument("--workers", default="1,3,8")
     parser.add_argument("--sample", default=str(DEFAULT_SAMPLE))
+    parser.add_argument(
+        "--synthetic",
+        action="store_true",
+        help="measure np.random noise on purpose (artifact will say 'synthetic')",
+    )
     parser.add_argument("--parallel", action="store_true", help="rss mode: use the fan-out branch")
     parser.add_argument("--drift-iters", type=int, default=50)
     parser.add_argument(

@@ -17,9 +17,24 @@ from services.predictor import predict_all_models, predict_single_model
 
 # Sample dataset root is host-specific: read from env, else a repo-relative
 # default. Never hardcode an absolute host path (PRD P6).
-SAMPLE_IMAGE_DIR = Path(
-    os.getenv("COFFEE_SAMPLE_DIR", "data/samples")
-).expanduser()
+SAMPLE_ENV = "COFFEE_SAMPLE_DIR"
+SAMPLE_IMAGE_DIR = Path(os.getenv(SAMPLE_ENV, "data/samples")).expanduser()
+SAMPLE_IMAGE_PATH = SAMPLE_IMAGE_DIR / "peaberry" / "0.jpg"
+
+
+def _require_real_sample(testcase) -> None:
+    """Accuracy tests need a real bean image.
+
+    Synthetic noise cannot separate a correct model from wrong weights: every
+    class is plausible and `confidence > 0.25` passes by chance. Skipping is
+    honest; silently passing on noise is a green suite with zero coverage.
+    """
+    if not testcase.is_real_sample:
+        raise unittest.SkipTest(
+            "Sampel dataset nyata tidak tersedia. Set "
+            f"{SAMPLE_ENV}=/path/ke/USK-Coffee-Datasets untuk menjalankan test "
+            "akurasi. Noise sintetis tidak membuktikan model benar."
+        )
 
 
 class TestInferencePipeline(unittest.TestCase):
@@ -27,19 +42,27 @@ class TestInferencePipeline(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        # Look for real dataset sample first, fallback to synthetic bean-like image
-        peaberry_sample = SAMPLE_IMAGE_DIR / "peaberry" / "0.jpg"
-        if peaberry_sample.exists():
-            cls.test_image = Image.open(peaberry_sample).convert("RGB")
+        cls.sample_path = SAMPLE_IMAGE_PATH
+        if SAMPLE_IMAGE_PATH.is_file():
+            cls.test_image = Image.open(SAMPLE_IMAGE_PATH).convert("RGB")
             cls.is_real_sample = True
+        elif os.getenv(SAMPLE_ENV):
+            # Env explicitly requested a dataset that is not there: fail loud,
+            # never degrade to noise behind the operator's back.
+            raise RuntimeError(
+                f"{SAMPLE_ENV} diset tetapi sampel tidak ditemukan: "
+                f"{SAMPLE_IMAGE_PATH}"
+            )
         else:
-            # Synthetic RGB image with size 256x256
+            # Structural tests (ordering, isolation, fan-out) run on noise;
+            # accuracy tests are skipped via _require_real_sample.
             arr = np.random.randint(50, 200, (256, 256, 3), dtype=np.uint8)
             cls.test_image = Image.fromarray(arr, "RGB")
             cls.is_real_sample = False
 
     def test_single_model_mobilenet(self):
         """Verify MobileNetV3-Small single inference."""
+        _require_real_sample(self)
         res = predict_single_model(self.test_image, "MobileNetV3-Small")
         self.assertEqual(res.model_name, "MobileNetV3-Small")
         self.assertIn(res.predicted_class, CLASS_NAMES)
@@ -49,6 +72,7 @@ class TestInferencePipeline(unittest.TestCase):
 
     def test_single_model_shufflenet(self):
         """Verify ShuffleNetV2 single inference."""
+        _require_real_sample(self)
         res = predict_single_model(self.test_image, "ShuffleNetV2")
         self.assertEqual(res.model_name, "ShuffleNetV2")
         self.assertIn(res.predicted_class, CLASS_NAMES)
@@ -58,6 +82,7 @@ class TestInferencePipeline(unittest.TestCase):
 
     def test_single_model_efficientnet(self):
         """Verify EfficientNet-B0 single inference."""
+        _require_real_sample(self)
         res = predict_single_model(self.test_image, "EfficientNet-B0")
         self.assertEqual(res.model_name, "EfficientNet-B0")
         self.assertIn(res.predicted_class, CLASS_NAMES)
@@ -67,6 +92,7 @@ class TestInferencePipeline(unittest.TestCase):
 
     def test_predict_all_models(self):
         """Verify multi-model comparison execution returning ComparisonResult."""
+        _require_real_sample(self)
         comp_res = predict_all_models(self.test_image)
         self.assertEqual(len(comp_res.models), len(MODEL_KEYS))
         names = [r.model_key for r in comp_res.models]
@@ -87,6 +113,7 @@ class TestInferencePipeline(unittest.TestCase):
 
     def test_predict_all_models_multi_split(self):
         """Verify inference execution across all allowed split scenarios."""
+        _require_real_sample(self)
         for split in ALLOWED_SPLITS:
             comp_res = predict_all_models(self.test_image, split=split)
             self.assertEqual(comp_res.split_ratio, split)
