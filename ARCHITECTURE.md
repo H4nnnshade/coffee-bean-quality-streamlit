@@ -1547,6 +1547,15 @@ RESTORE        True   []   geom_same=True
 
 **Batas 6k:** klip dan kompositing pada elemen **di luar** rantai DOM daun yang menimpa lewat `z-index` hanya ditangkap piksel pojok, bukan rantai. Satu kelas dengan batas 6i/6j di atas — ditulis, bukan ditambal.
 
+**Batas alat ukur — cakupan `scripts/` (bukan pintu ke-24).** Tiga berkas di `scripts/` mendarat **sesudah** 6k — `scripts/bench_fanout.py`, `scripts/bench_rss_streamlit.py`, `scripts/rss_probe_app.py`, `+601` baris di `b8ceb47` — dan tidak punya entri spec di §20.11/§20.12. Ketiganya **alat ukur (bench/probe), bukan modul aplikasi dan bukan entrypoint**:
+
+- Dilarang diimpor `app.py`, `ui/`, `core/`, `services/`. Terukur nol match (`grep -rn 'import scripts'`), dan sekarang dijaga test, bukan konvensi.
+- `scripts/rss_probe_app.py` **fail-closed**: `PROBE_OUT` (`:39`) dan `PROBE_SAMPLE` (`:41`) wajib, tanpa itu `KeyError` sebelum satu elemen pun dirender. Sifat ini diuji, bukan diklaim lewat docstring.
+- Tidak ada `pages/` di repo, jadi `scripts/*.py` tidak pernah auto-run sebagai halaman Streamlit.
+- **Cakupan §20.13 = `scripts/geo_gate.py` saja.** Skrip di luar itu tidak dibaca gate, tidak menambah vektor keamanan, dan tidak boleh dipakai sebagai entrypoint aplikasi.
+
+Gigi: `tests/test_script_boundaries.py` — (1) `ast` scan seluruh modul runtime menolak `import scripts`, (2) menjalankan `rss_probe_app.py` tanpa `PROBE_*` harus `returncode != 0` dengan `PROBE_` di stderr. Nol dataset dibutuhkan. Tanpa dua assert ini paragraf di atas cuma kalimat.
+
 
 ### 20.12 Tripwire Anti-Chrome — Assertion Kedua (bypass stylesheet `!important`)
 
