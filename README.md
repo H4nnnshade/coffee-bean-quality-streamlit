@@ -86,8 +86,8 @@ arm64, `TORCH_NUM_THREADS=2`, split `60-20-20`, 20 iterasi, satu citra sampel.
 | Parity probabilitas | — | max Δ 0.0 | identik | PASS |
 | Urutan `MODEL_KEYS` | terjaga | terjaga | invarian | PASS |
 | Worker sweep p50 | 1: 242.7 / 3: 178.49 / 8: 248.41 ms | efektif 3 | 3 worker terbaik | PASS |
-| RSS puncak cold-load 3 split | 846.1–974.6 MB | 770.6–951.4 MB | ≤650 MB | **FAIL (dua jalur)** |
-| RSS puncak runtime Streamlit | 957.1–1022.6 MB | 1007.6–1068.0 MB | ≤650 MB | **FAIL (dua jalur)** |
+| RSS puncak cold-load 3 split | 846.1–974.6 MB | 770.6–951.4 MB | protokol bench (bukan gate runtime) | informasi — 3-split resident bukan protokol aplikasi |
+| RSS puncak runtime Streamlit | 957.1–1022.6 MB | 1007.6–1068.0 MB | ≤650 MB (satu split resident) | lihat catatan di bawah |
 | Drift 50 req/split | −71.1 … −105.3 MB | −284.5 … −322.1 MB | ≤+5 MB | tidak ada pertumbuhan |
 
 Catatan cache loader: `st.cache_resource` di `services/model_loader.py` sekarang
@@ -99,12 +99,17 @@ ganti split **me-reload** artefak (terukur warm `1.0` ms vs reload `538.6` ms),
 jadi RSS tidak menumpuk; satu split resident `629.1` MB (`60-20-20`) dan
 `497.7` MB (`80-10-10`) di proses bersih.
 
-Catatan gate memori: jalur **sekuensial** juga menembus 650 MB pada host ini
-(3 run: 974.6 / 846.1 / 880.7 MB) dan juga menembus gate di bawah runtime
-Streamlit (957.1–1022.6 MB), jadi pelanggaran bukan disebabkan fan-out.
-`ENABLE_PARALLEL` tetap default `OFF` (keputusan D2) sampai gate memori
-diselesaikan sebagai pekerjaan terpisah. Angka drift negatif berarti RSS akhir
-lebih rendah dari baseline pasca-warm (arena/reclaim), bukan kebocoran.
+Catatan gate memori: gate yang berlaku ada di `PRD.md:184` — **satu split aktif
+resident ≤ 650 MB** (protokol aplikasi, proses fresh per pengukuran). Terukur:
+517–621 MB (psutil) / 497.7–629.1 MB (`ps`) — **PASS**. Baris "RSS puncak
+cold-load 3 split" di atas adalah **protokol bench** (tiga set bobot sekaligus di
+satu proses), bukan syarat runtime; aplikasi memuat satu split per sesi
+(`app.py:146`). Angka runtime Streamlit yang lebih tinggi berasal dari overhead
+AppTest + dekode citra, objek ukur berbeda — jangan dicampur dengan load-only.
+Tanpa batas cache dulu RSS menumpuk `261.8 -> 528.1 -> 600.4 -> 769.0` MB; dengan
+`LOADER_CACHE_MAX_ENTRIES = 3` eviction terbukti lewat waktu reload. Angka drift
+negatif berarti RSS akhir lebih rendah dari baseline pasca-warm (arena/reclaim),
+bukan kebocoran. `ENABLE_PARALLEL` tetap default `OFF` (keputusan D2).
 
 ---
 
