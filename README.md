@@ -53,7 +53,15 @@ berisi `peaberry/0.jpg`). Tanpa dataset itu, kelima test tersebut **di-skip**
 lewat `unittest.SkipTest`, bukan lulus memakai noise sintetis: suite hijau
 dengan cakupan nol harus terbaca sebagai hijau-cakupan-nol. Jumlah skip muncul
 di ringkasan (`OK (skipped=5)`). Bila env diset tetapi berkasnya tidak ada,
-`setUpClass` gagal keras, bukan diam.
+kelima test akurasi **gagal keras** (empat test struktural tetap jalan), bukan
+diam.
+
+Dua env itu **objek berbeda**, jangan tertukar: `COFFEE_SAMPLE_DIR` menunjuk
+*folder* dataset (dipakai test suite, dicari `peaberry/0.jpg` di dalamnya),
+sedangkan `COFFEE_SAMPLE_IMAGE` menunjuk *satu berkas* citra (dipakai skrip
+benchmark). Dataset USK-Coffee berlapis: `USK-Coffee/USK-Coffee-Datasets/` —
+arahkan env ke folder `USK-Coffee-Datasets`, bukan ke induknya, atau lima test
+akurasi gagal dengan pesan path yang tidak ditemukan.
 
 ### 5. Benchmark Fan-out (S4)
 ```bash
