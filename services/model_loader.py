@@ -3,7 +3,7 @@
 import hashlib
 import io
 import logging
-from functools import lru_cache
+from functools import lru_cache, partial
 from pathlib import Path
 from typing import Any, Callable, Dict, Tuple
 import joblib
@@ -15,6 +15,7 @@ import config
 from core.constants import (
     ALLOWED_SPLITS,
     DEFAULT_SPLIT,
+    LOADER_CACHE_MAX_ENTRIES,
     MODEL_KEYS,
     NUM_CLASSES,
 )
@@ -22,13 +23,23 @@ from core.exceptions import ChecksumMismatchError, ModelArtifactNotFoundError
 
 logger = logging.getLogger(__name__)
 
-# Streamlit cache wrapper with fallback
+# Streamlit cache wrapper with fallback.
+#
+# max_entries is REQUIRED, not tuning: cache keys include `split`, so an
+# unbounded resource cache keeps every split ever visited alive. Streamlit
+# defaults max_entries to None (= unlimited), which is exactly the leak.
+# Bound = one split's artifacts (len(MODEL_KEYS)); loading a new split evicts
+# the least-recently-used entries of the previous one.
 try:
     import streamlit as st
-    cache_decorator: Callable = st.cache_resource
+
+    cache_decorator: Callable = partial(
+        st.cache_resource, max_entries=LOADER_CACHE_MAX_ENTRIES
+    )
 except Exception:
+
     def cache_decorator(func: Callable) -> Callable:
-        return lru_cache(maxsize=32)(func)
+        return lru_cache(maxsize=LOADER_CACHE_MAX_ENTRIES)(func)
 
 
 def _init_torch_runtime() -> None:

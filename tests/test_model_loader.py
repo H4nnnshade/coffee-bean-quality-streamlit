@@ -108,6 +108,31 @@ class TestModelArtifactsAndLoader(unittest.TestCase):
         self.assertEqual(len(d["probabilities"]), 1)
         self.assertEqual(d["probabilities"][0]["score"], 0.95)
 
+    def test_loader_cache_is_bounded(self):
+        """Cache bound must be set; unbounded is the split-switch RSS leak.
+
+        Streamlit defaults `max_entries` to None (= unlimited) and the cache key
+        includes `split`, so without a bound every visited split stays resident.
+        Measured before the bound: current RSS 261.8 -> 528.1 -> 600.4 -> 769.0
+        MB across 60-20-20 -> 70-15-15 -> 80-10-10 in one process.
+        """
+        from services import model_loader as ml
+
+        self.assertEqual(ml.LOADER_CACHE_MAX_ENTRIES, len(MODEL_KEYS))
+        self.assertGreater(ml.LOADER_CACHE_MAX_ENTRIES, 0)
+
+        dec = ml.cache_decorator
+        # Streamlit path: functools.partial with an explicit max_entries.
+        # Fallback path: lru_cache already bounded by LOADER_CACHE_MAX_ENTRIES.
+        if hasattr(dec, "keywords"):
+            self.assertEqual(
+                dec.keywords.get("max_entries"), ml.LOADER_CACHE_MAX_ENTRIES
+            )
+            self.assertIsNotNone(dec.keywords.get("max_entries"))
+        else:
+            wrapped = dec(lambda: None)
+            self.assertIsNotNone(getattr(wrapped, "cache_info", None))
+
     def test_softmax_numerical_stability(self):
         """Verify softmax handling of extreme logits / margins."""
         extreme_logits = np.array([1000.0, 1005.0, 990.0, 1002.0])

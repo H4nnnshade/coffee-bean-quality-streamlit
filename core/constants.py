@@ -8,6 +8,13 @@ ALLOWED_EXTENSIONS: List[str] = ["jpg", "jpeg", "png", "webp"]
 MAX_FILE_SIZE_MB: int = 10
 MAX_IMAGE_PIXELS: int = 4096 * 4096  # Security: Decompression bomb guard (16 MP)
 
+# Loader cache bound: exactly one split's worth of artifacts per loader
+# (one entry per model key). Cache keys carry `split`, so without a bound a
+# session that switches splits keeps every previous split resident and RSS
+# grows monotonically. Measured: 261.8 -> 528.1 -> 600.4 -> 769.0 MB current
+# RSS across 60-20-20 -> 70-15-15 -> 80-10-10 before this bound existed.
+LOADER_CACHE_MAX_ENTRIES: int = 3
+
 # Image dimensions & normalizations
 IMAGE_SIZE: Tuple[int, int] = (224, 224)
 IMAGENET_MEAN: List[float] = [0.485, 0.456, 0.406]

@@ -90,6 +90,15 @@ arm64, `TORCH_NUM_THREADS=2`, split `60-20-20`, 20 iterasi, satu citra sampel.
 | RSS puncak runtime Streamlit | 957.1–1022.6 MB | 1007.6–1068.0 MB | ≤650 MB | **FAIL (dua jalur)** |
 | Drift 50 req/split | −71.1 … −105.3 MB | −284.5 … −322.1 MB | ≤+5 MB | tidak ada pertumbuhan |
 
+Catatan cache loader: `st.cache_resource` di `services/model_loader.py` sekarang
+dipasang `max_entries=LOADER_CACHE_MAX_ENTRIES` (= `len(MODEL_KEYS)` = 3). Tanpa
+batas itu, kunci cache memuat `split` sehingga setiap split yang pernah dibuka
+tetap tinggal di memori: RSS saat ini `261.8 -> 528.1 -> 600.4 -> 769.0` MB
+untuk `60-20-20 -> 70-15-15 -> 80-10-10` dalam satu proses. Dengan batas:
+ganti split **me-reload** artefak (terukur warm `1.0` ms vs reload `538.6` ms),
+jadi RSS tidak menumpuk; satu split resident `629.1` MB (`60-20-20`) dan
+`497.7` MB (`80-10-10`) di proses bersih.
+
 Catatan gate memori: jalur **sekuensial** juga menembus 650 MB pada host ini
 (3 run: 974.6 / 846.1 / 880.7 MB) dan juga menembus gate di bawah runtime
 Streamlit (957.1–1022.6 MB), jadi pelanggaran bukan disebabkan fan-out.
