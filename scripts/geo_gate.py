@@ -7,7 +7,7 @@ RFC6455 minimal, jadi `requirements.txt` tidak berubah.
 Pemakaian:
     .venv/bin/python scripts/geo_gate.py --url http://127.0.0.1:8767
 
-Exit 0 = sembilan lebar lulus tujuh belas slot. Exit 1 = ada pelanggaran.
+Exit 0 = sembilan lebar lulus delapan belas slot. Exit 1 = ada pelanggaran.
 Batas: probe ini mengukur geometri akhir, bukan penyebabnya.
 """
 from __future__ import annotations
@@ -127,6 +127,9 @@ PROBE_JS = r"""(() => {
     if (cs.boxShadow && cs.boxShadow.includes('inset')) bad.push('inset-shadow');
     if (cs.filter && cs.filter !== 'none') bad.push('filter=' + cs.filter);
     if (cs.mixBlendMode && cs.mixBlendMode !== 'normal') bad.push('blend=' + cs.mixBlendMode);
+    const op = parseFloat(cs.opacity);
+    if (!isNaN(op) && op !== 1) bad.push('opacity=' + cs.opacity);
+    if (cs.visibility && cs.visibility !== 'visible') bad.push('visibility=' + cs.visibility);
     const fill = cs.webkitTextFillColor;
     if (fill && cs.color && fill !== cs.color) bad.push('fill=' + fill + ' vs color=' + cs.color);
     for (const pe of ['::before', '::after']) {
@@ -548,7 +551,7 @@ def stop_delta(i: int, pair: list) -> float:
 
 
 def verdict(w: int, m: dict) -> tuple[bool, list[str]]:
-    """Tujuh belas slot sah ARCHITECTURE.md 20.13. Kembalikan (ok, alasan gagal)."""
+    """Delapan belas slot sah ARCHITECTURE.md 20.13. Kembalikan (ok, alasan gagal)."""
     limit = THRESHOLDS[w]
     fails = []
     gap = m.get("gapToDz")
@@ -768,7 +771,7 @@ def main() -> int:
         return 1
     worst = min((m.get("faceMs") or 0.0) for _w, m, _ok, _why in rows) if rows else 0.0
     print(f"\n6g+6h sampling: 1 tangkapan/lebar, tercepat {worst:.0f} ms")
-    print("\nGATE PASS: sembilan lebar lulus tujuh belas slot 20.13 (6a-6i).")
+    print("\nGATE PASS: sembilan lebar lulus delapan belas slot 20.13 (6a-6j).")
     return 0
 
 
