@@ -47,14 +47,27 @@ Akses aplikasi melalui peramban web di `http://localhost:8501`.
 ```bash
 python -m unittest discover -s tests -p "test_*.py" -v
 ```
+Lima test inferensi end-to-end butuh citra biji nyata. Set
+`COFFEE_SAMPLE_DIR=/path/ke/USK-Coffee-Datasets` (default relatif `data/samples`,
+berisi `peaberry/0.jpg`). Tanpa dataset itu, kelima test tersebut **di-skip**
+lewat `unittest.SkipTest`, bukan lulus memakai noise sintetis: suite hijau
+dengan cakupan nol harus terbaca sebagai hijau-cakupan-nol. Jumlah skip muncul
+di ringkasan (`OK (skipped=5)`). Bila env diset tetapi berkasnya tidak ada,
+`setUpClass` gagal keras, bukan diam.
 
 ### 5. Benchmark Fan-out (S4)
 ```bash
+export COFFEE_SAMPLE_IMAGE=/path/ke/USK-Coffee-Datasets/peaberry/0.jpg
 python scripts/bench_fanout.py --mode latency  --out bench/fanout_bench_60-20-20.json
 python scripts/bench_fanout.py --mode rss3     --out bench/rss3_seq_run1.json
 python scripts/bench_fanout.py --mode rss3 --parallel --out bench/rss3_par_run1.json
 python scripts/bench_fanout.py --mode drift --split 80-10-10 --drift-iters 50 --out bench/drift_seq_80-10-10.json
 ```
+Sampel diambil dari `COFFEE_SAMPLE_IMAGE` (atau `--sample PATH`). Tanpa keduanya
+skrip **berhenti dengan error**, bukan diam-diam mengukur noise: angka benchmark
+di bawah hanya sah bila diukur pada citra biji nyata. `--synthetic` ada untuk
+mengukur noise secara sengaja dan artefaknya akan berlabel `synthetic`.
+
 Setiap mode berjalan di interpreter baru; angka di bawah dari host 8 core,
 arm64, `TORCH_NUM_THREADS=2`, split `60-20-20`, 20 iterasi, satu citra sampel.
 
