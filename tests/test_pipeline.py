@@ -29,6 +29,15 @@ def _require_real_sample(testcase) -> None:
     class is plausible and `confidence > 0.25` passes by chance. Skipping is
     honest; silently passing on noise is a green suite with zero coverage.
     """
+    if testcase.sample_error:
+        # Env was set but the file is missing: a real misconfiguration, not a
+        # missing optional dataset. Fail these five loudly instead of skipping.
+        testcase.fail(
+            f"{SAMPLE_ENV} diset tetapi sampel tidak ditemukan: "
+            f"{testcase.sample_error}. Layout aslinya berlapis: "
+            "USK-Coffee/USK-Coffee-Datasets/peaberry/0.jpg -- arahkan env ke "
+            "folder USK-Coffee-Datasets, bukan ke induknya."
+        )
     if not testcase.is_real_sample:
         raise unittest.SkipTest(
             "Sampel dataset nyata tidak tersedia. Set "
@@ -43,17 +52,18 @@ class TestInferencePipeline(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.sample_path = SAMPLE_IMAGE_PATH
+        cls.sample_error = ""
         if SAMPLE_IMAGE_PATH.is_file():
             cls.test_image = Image.open(SAMPLE_IMAGE_PATH).convert("RGB")
             cls.is_real_sample = True
-        elif os.getenv(SAMPLE_ENV):
-            # Env explicitly requested a dataset that is not there: fail loud,
-            # never degrade to noise behind the operator's back.
-            raise RuntimeError(
-                f"{SAMPLE_ENV} diset tetapi sampel tidak ditemukan: "
-                f"{SAMPLE_IMAGE_PATH}"
-            )
         else:
+            # Never raise here: blast radius would be the whole class, killing
+            # the four structural tests (order, isolated failure, fan-out, kill
+            # switch) that do not need a bean image at all. Record the
+            # misconfiguration instead; _require_real_sample fails only the five
+            # accuracy tests.
+            if os.getenv(SAMPLE_ENV):
+                cls.sample_error = str(SAMPLE_IMAGE_PATH)
             # Structural tests (ordering, isolation, fan-out) run on noise;
             # accuracy tests are skipped via _require_real_sample.
             arr = np.random.randint(50, 200, (256, 256, 3), dtype=np.uint8)
