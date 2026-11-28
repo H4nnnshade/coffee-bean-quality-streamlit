@@ -7,7 +7,7 @@ RFC6455 minimal, jadi `requirements.txt` tidak berubah.
 Pemakaian:
     .venv/bin/python scripts/geo_gate.py --url http://127.0.0.1:8767
 
-Exit 0 = sembilan lebar lulus enam belas slot. Exit 1 = ada pelanggaran.
+Exit 0 = sembilan lebar lulus tujuh belas slot. Exit 1 = ada pelanggaran.
 Batas: probe ini mengukur geometri akhir, bukan penyebabnya.
 """
 from __future__ import annotations
@@ -109,14 +109,55 @@ PROBE_JS = r"""(() => {
   // rgb(78,54,226), teks kontras 1.000, geometri byte-identik, gate tetap hijau.
   // Koridor: pojok token sah + pita putih 44px di belakang teks -> (True, []).
   // Bukti kontras wajib per-DAUN, bukan per-kartu.
+  // 20.11.12 / 6i: 6h menyampel latar di LUAR kotak glyph, jadi cat yang
+  // menutupi TEPAT kotak teks tidak pernah tersentuh (pintu 20, terukur 1.000:1
+  // hijau). Dan `getComputedStyle().color` membaca warna yang DIMINTA, bukan
+  // yang DICAT: `-webkit-text-fill-color: rgba(255,255,255,0)` menimpa `color`
+  // tanpa mengubah satu piksel pun dari yang dibaca 6g/6h (pintu 19).
+  // Jawabannya bukan sampel lebih dalam ke glyph (itu tinta, sudah terbukti
+  // memerahkan tree sah), tapi periksa LAPISAN CAT dan TINTA PAKSA di rantai
+  // elemen antara daun dan muka kartu.
+  const paintAt = el => {
+    const cs = getComputedStyle(el);
+    const bad = [];
+    const bgc = cs.backgroundColor;
+    if (bgc && bgc !== 'rgba(0, 0, 0, 0)' && bgc !== 'transparent') bad.push('bg=' + bgc);
+    if (cs.backgroundImage && cs.backgroundImage !== 'none')
+      bad.push('bgimg=' + cs.backgroundImage.slice(0, 32));
+    if (cs.boxShadow && cs.boxShadow.includes('inset')) bad.push('inset-shadow');
+    if (cs.filter && cs.filter !== 'none') bad.push('filter=' + cs.filter);
+    if (cs.mixBlendMode && cs.mixBlendMode !== 'normal') bad.push('blend=' + cs.mixBlendMode);
+    const fill = cs.webkitTextFillColor;
+    if (fill && cs.color && fill !== cs.color) bad.push('fill=' + fill + ' vs color=' + cs.color);
+    for (const pe of ['::before', '::after']) {
+      const ps = getComputedStyle(el, pe);
+      const content = ps.content;
+      if (!content || content === 'none' || content === 'normal' ||
+          content === '""' || content === "''") continue;
+      const pb = ps.backgroundColor, pi = ps.backgroundImage;
+      if ((pb && pb !== 'rgba(0, 0, 0, 0)') || (pi && pi !== 'none'))
+        bad.push(pe + ' paint');
+    }
+    return bad;
+  };
   const leafRects = cards.map(c => {
     const ls = [...c.querySelectorAll('*')]
       .filter(e => !e.children.length && (e.textContent || '').trim());
     return ls.map(e => {
       const b = rect(e);
+      // Rantai daun -> kartu (kartu TIDAK ikut: gradiennya justru muka sah).
+      const bad = [];
+      for (let p = e; p && p !== c; p = p.parentElement) {
+        const hit = paintAt(p);
+        if (hit.length) {
+          const cls = typeof p.className === 'string' && p.className
+            ? '.' + p.className.trim().split(/\s+/)[0] : '';
+          bad.push(p.tagName.toLowerCase() + cls + ':' + hit.join('|'));
+        }
+      }
       return [getComputedStyle(e).color,
               +b.left.toFixed(1), +b.top.toFixed(1),
-              +b.width.toFixed(1), +b.height.toFixed(1)];
+              +b.width.toFixed(1), +b.height.toFixed(1), bad];
     });
   });
   const tops = boxes.map(b => +b.top.toFixed(1));
@@ -386,7 +427,9 @@ FACE_JS = r"""(() => {
 # sampel di dalam rect membaca tinta glyph sebagai latar dan memerahkan tree
 # sah. Titik dijepit ke dalam rect kartu supaya tak melempar getImageData
 # keluar batas gambar.
-LEAF_GAP = 6
+# 20.11.12 / 6i: dua radius, bukan satu. Radius 6 (6h) melewatkan pita yang
+# lebih sempit dari jangkauan median 3x3-nya; radius 8 menangkapnya.
+LEAF_GAPS = [3, 8]
 FACE_LEAF_JS = r"""(() => {
   const img = new Image();
   const ready = new Promise((res, rej) => { img.onload = res; img.onerror = rej; });
@@ -408,7 +451,7 @@ FACE_LEAF_JS = r"""(() => {
       const mid = k => px.map(p => p[k]).sort((a, b) => a - b)[Math.floor(px.length / 2)];
       return [mid(0), mid(1), mid(2)];
     };
-    const rects = %s, leaves = %s, gap = %d;
+    const rects = %s, leaves = %s, gaps = %s;
     return JSON.stringify(rects.map(([cx, cy, cw, ch], i) => {
       const clamp = (px, py) => [
         Math.min(Math.max(px, cx + 1), cx + cw - 2),
@@ -418,11 +461,20 @@ FACE_LEAF_JS = r"""(() => {
       // hanya setinggi huruf: sampel "inset 2px di dalam rect" mendarat di tinta
       // glyph itu sendiri dan membaca putih teks sebagai latar -> kontras 1.000
       // pada tree SAH. Latar diukur di kiri/kanan kotak pada dua tinggi.
-      return (leaves[i] || []).map(([col, x, y, w, h]) => {
-        const pts = [[x - gap, y + h / 3], [x - gap, y + 2 * h / 3],
-                     [x + w + gap, y + h / 3], [x + w + gap, y + 2 * h / 3]]
-          .map(([px, py]) => clamp(px, py));
-        return [col, pts.map(([px, py]) => med(px, py))];
+      // 20.11.12 / 6i: DUA radius (3 dan 8). Satu radius 6 melewatkan pita yang
+      // lebih tipis dari jangkauan median 3x3 (x-7..x-5); radius 8 menjangkau
+      // x-9..x-7 sehingga pita 5..8px tertangkap. Bukan sampel di dalam rect --
+      // itu tinta glyph, sudah terbukti memerahkan tree sah.
+      return (leaves[i] || []).map(([col, x, y, w, h, bad]) => {
+        const pts = [];
+        for (const gap of gaps) {
+          pts.push(...[[x - gap, y + h / 3], [x - gap, y + 2 * h / 3],
+                       [x + w + gap, y + h / 3], [x + w + gap, y + 2 * h / 3]]
+            .map(([px, py]) => clamp(px, py)));
+        }
+        // 20.11.12 / 6i: `bad` WAJIB ikut keluar. Kalau dibuang di sini, verdict
+        // tidak punya bukti lapisan cat dan pintu 20 tetap terbuka.
+        return [col, bad || [], pts.map(([px, py]) => med(px, py))];
       });
     }));
   });
@@ -441,7 +493,8 @@ def sample_faces(cdp: CDP, m: dict) -> tuple[list, list, float]:
     raw = cdp.evaluate(FACE_JS % (json.dumps(url), json.dumps(rects), FACE_INSET))
     faces = json.loads(raw) if raw else []
     raw2 = cdp.evaluate(FACE_LEAF_JS % (json.dumps(url), json.dumps(rects),
-                                        json.dumps(leaves), LEAF_GAP))
+                                        json.dumps(leaves),
+                                        json.dumps(LEAF_GAPS)))
     leaf = json.loads(raw2) if raw2 else []
     return faces, leaf, (time.time() - t0) * 1000
 
@@ -495,7 +548,7 @@ def stop_delta(i: int, pair: list) -> float:
 
 
 def verdict(w: int, m: dict) -> tuple[bool, list[str]]:
-    """Enam belas slot sah ARCHITECTURE.md 20.13. Kembalikan (ok, alasan gagal)."""
+    """Tujuh belas slot sah ARCHITECTURE.md 20.13. Kembalikan (ok, alasan gagal)."""
     limit = THRESHOLDS[w]
     fails = []
     gap = m.get("gapToDz")
@@ -628,7 +681,16 @@ def verdict(w: int, m: dict) -> tuple[bool, list[str]]:
                 continue
             worst_leaf = None
             worst_at = None
-            for j, (col, pts) in enumerate(group):
+            for j, item in enumerate(group):
+                # 20.11.12 / 6i (pintu 19+20): panjang dituntut persis 3.
+                # Dua elemen = `bad` hilang di jalur JS; bukan boleh dilewati.
+                if not isinstance(item, (list, tuple)) or len(item) != 3:
+                    fails.append(f"daun kartu {i}#{j} bentuk tak sah {item!r:.80}")
+                    continue
+                col, bad, pts = item
+                if bad:
+                    fails.append(f"daun kartu {i}#{j} lapisan cat di rantai: "
+                                 f"{'; '.join(str(x) for x in bad)[:160]}")
                 txt = parse_rgb(col)
                 if txt is None:
                     fails.append(f"daun kartu {i}#{j} warna tidak terbaca {col!r}")
@@ -706,7 +768,7 @@ def main() -> int:
         return 1
     worst = min((m.get("faceMs") or 0.0) for _w, m, _ok, _why in rows) if rows else 0.0
     print(f"\n6g+6h sampling: 1 tangkapan/lebar, tercepat {worst:.0f} ms")
-    print("\nGATE PASS: sembilan lebar lulus enam belas slot 20.13 (6a-6h).")
+    print("\nGATE PASS: sembilan lebar lulus tujuh belas slot 20.13 (6a-6i).")
     return 0
 
 

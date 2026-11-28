@@ -911,7 +911,7 @@ Baseline `0/16/0` → `16/16/16`; `128.8px` → `62.6px`.
 
 ### 20.11 Bentuk Final Tripwire Anti-Chrome `.upload-studio-header` (dikunci; masuk `d464dcb` = BELUM FINAL, lihat 20.11.1)
 
-**Status:** spec terkunci. Test sudah ditulis di `d464dcb` (`tests/test_ui_components.py:TestUploaderHeaderNoChrome`). Lima lapis normalisasi mendarat: kanon `060526d` (§20.11.1), escape + clamp `a9ac58a` (§20.11.2), entity `fb6069c` (§20.11.3), jangkar identitas `45e21e2` (§20.11.4). **Tiga batas keras yang dikunci, ketiganya mendarat:** §20.11.5 — relasi geometris 6c (`hdrTop`/`hdrBot`, `7b8ffa6`); §20.11.6 — jangkar dropzone dari identitas, bukan `querySelector` first-match (`7b8ffa6` → `10861ad`); §20.11.7 — jangkar dari `input[type=file]`, `nDz` turun jadi diagnostik (`10861ad`). Jangkar **kartu** kini juga beridentitas (`d7eb225`): §20.11.8 label KPI kontrak (6e) dan §20.11.9 kriteria paint muka kartu (6f); §20.11.10 warna muka kartu (6g) mendarat `726307f`; §20.11.11 koridor daun (6h) mendarat di commit yang menutup empat puluh dua baris verdict. Aturan umum yang mengikat keluar dari tujuh pintu verifier (i–o): jangkar = **elemen fungsional** (teks judul kontrak, `input[type=file]`), atribut = bukti tambahan saja. Utang #1 §20.10 belum tertutup (delapan belas pintu, a–r).
+**Status:** spec terkunci. Test sudah ditulis di `d464dcb` (`tests/test_ui_components.py:TestUploaderHeaderNoChrome`). Lima lapis normalisasi mendarat: kanon `060526d` (§20.11.1), escape + clamp `a9ac58a` (§20.11.2), entity `fb6069c` (§20.11.3), jangkar identitas `45e21e2` (§20.11.4). **Tiga batas keras yang dikunci, ketiganya mendarat:** §20.11.5 — relasi geometris 6c (`hdrTop`/`hdrBot`, `7b8ffa6`); §20.11.6 — jangkar dropzone dari identitas, bukan `querySelector` first-match (`7b8ffa6` → `10861ad`); §20.11.7 — jangkar dari `input[type=file]`, `nDz` turun jadi diagnostik (`10861ad`). Jangkar **kartu** kini juga beridentitas (`d7eb225`): §20.11.8 label KPI kontrak (6e) dan §20.11.9 kriteria paint muka kartu (6f); §20.11.10 warna muka kartu (6g) mendarat `726307f`; §20.11.11 koridor daun (6h) mendarat `95c963e`; §20.11.12 lapisan cat & tinta paksa (6i) mendarat di commit ini. Aturan umum yang mengikat keluar dari sembilan pintu verifier (i–r): jangkar = **elemen fungsional** (teks judul kontrak, `input[type=file]`), atribut = bukti tambahan saja. Utang #1 §20.10 belum tertutup (dua puluh pintu, a–t).
 
 Dua bentuk sebelumnya gugur karena terbukti merah di tree bersih atau mem-ban lebih dari yang dilarang spec:
 
@@ -1443,11 +1443,61 @@ Sebab strukturalnya sama dengan 6f: verdict membaca **string**. Setiap pemeriksa
 - `background-image: none` → FAIL lewat **6f lama**; 6g tidak menggantikan 6f.
 - Restore → PASS.
 
-**§20.13 belum final** walau 6g mendarat. Batas 1 di atas — overlay yang hanya menutupi **area teks** — ditutup 6h (§20.11.11): koridor (p), daun terlemah (q), gramatika warna (r). Enam belas klausa bernomor, delapan belas pintu tertutup (a–r). Batas 6h yang diakui: `getComputedStyle(daun).color` yang dibaca, bukan warna yang benar-benar dicat — `-webkit-text-fill-color` yang menimpanya belum berspec.
+**§20.13 belum final** walau 6g dan 6h mendarat. Batas 1 di atas — overlay yang hanya menutupi **area teks** — ditutup 6h (§20.11.11, koridor p/daun q/gramatika warna r), lalu pita yang berhenti tepat di tepi kotak glyph ditutup 6i (§20.11.12) lewat **lapisan cat** di rantai daun→kartu, bukan lewat piksel di dalam glyph. Tujuh belas klausa bernomor, dua puluh pintu tertutup (a–t). Batas 6i yang diakui: `background`/`filter`/`::before` yang dibaca dari `getComputedStyle` rantai elemen — `clip-path` yang memotong cat, atau `background` pada **kartu** dengan `z-index` menimpa daun di luar rantai DOM, belum berspec.
+
+### 20.11.12 Klausa Lapisan Cat & Tinta Paksa — Pita Lokal dan `-webkit-text-fill-color` (pintu kesembilan belas & kedua puluh)
+
+**Status:** spec dikunci, **mendarat di commit ini**. Pintu kesembilan belas (`-webkit-text-fill-color`, tinta) dan kedua puluh (pita lokal tepat kotak glyph, latar). Milik §20.13. Klausa 6i berdiri **sesudah** 6h, bukan menggantikannya.
+
+**Dua cacat terukur pada 6h, satu sebab struktural: 6h membaca piksel di luar kotak glyph, jadi ia tidak pernah melihat cat yang menutupi kotak itu.**
+
+```
+BASE   ok=True   geom 739.3/801.9/62.7   h 104x4
+MUT    daun "DoD Strict" background = rgb(255,255,255)
+       box [39, 676.25, 312, 29.4375]   color tetap rgb(255,255,255)
+ATK    ok=True   why []                  geom 739.3/801.9/62.7   h 104x4     <-- 6h buta
+RESTORE ok=True  geom 739.3/801.9/62.7
+GEOM_SAME True
+```
+
+Teks putih di atas pita putih = kontras **1.000:1**. Titik sampel 6h jatuh di `x=33` dan `x=357`, keduanya 6px **di luar** pita, jadi yang terbaca gradien token `4.58:1`-`7.12:1` -> hijau. Turunan dari kode: median 3x3 di `x-gap`/`x+w+gap` menjangkau `x-7..x-5`, jadi pita harus melebar >= 5px ke luar kotak glyph baru terlihat; vertikal hanya `h/3` dan `2h/3`.
+
+Cacat kedua: `getComputedStyle(el).color` membaca warna yang **diminta**, bukan yang **dicat**. `-webkit-text-fill-color` menimpanya tanpa terlihat oleh 6g maupun 6h.
+
+**6i — tiga langkah, semuanya wajib, nol piksel tambahan.**
+
+1. **Lapisan cat di rantai.** `paintAt(el)` menolak bila, untuk elemen mana pun pada rantai `daun -> kartu` (**kartu dikecualikan**): `backgroundColor` bukan `rgba(0, 0, 0, 0)`, `backgroundImage` bukan `none`, `box-shadow` memuat `inset`, `filter` bukan `none`, `mix-blend-mode` bukan `normal`, `webkitTextFillColor` beda dari `color`, atau `::before`/`::after` ber-`content` dengan latar tak transparan. Pelanggaran pertama dikembalikan sebagai elemen **keenam** tiap daun.
+2. **`bad` tidak boleh hilang.** `FACE_LEAF_JS` sebelumnya membuang `bad` di destructuring; sekarang ia dibawa keluar -> `[col, bad || [], pts]`. `verdict` menuntut panjang item **persis 3**; `len != 3` -> FAIL `daun kartu {i}#{j} bentuk tak sah`, bukan dikoersi ke nilai ramah. `bad` tidak kosong -> FAIL `daun kartu {i}#{j} lapisan cat di rantai: ...`.
+3. **Dua radius sampel.** `LEAF_GAP = 6` diganti `LEAF_GAPS = [3, 8]` -> delapan titik per daun (dua radius x dua sisi x dua tinggi). Radius 6 sendirian melewatkan pita lebih tipis dari jangkauan median 3x3; radius 8 menjangkau `x-9..x-7` sehingga pita 5-8px tertangkap.
+
+**Gigi 6i yang dikunci — semua dengan `739.3 / 801.9 / 62.7` dan `104x4` diam:**
+
+```
+BASE          True   []
+BAND-EXACT    False  daun kartu 0#1 lapisan cat di rantai: div:bg=rgb(255, 255, 255)
+FILL-GHOST    False  daun kartu 0#1 ... div:fill=rgba(255, 255, 255, 0) vs color=rgb(255, 255, 255)
+FILTER        False  daun kartu 0#1 ... div:filter=opacity(0.02)
+PSEUDO-BAND   False  daun kartu 0#1 ... div.kpi-ps2:::before paint
+GHOST-ALPHA   False  daun kartu 0#0 warna tidak terbaca 'rgba(255,255,255,0)'
+BAND-DICT     False  daun terlemah kartu 0/1.. 1.000 < 4.5
+NONE-6f       False  gapToDz None, cards 0
+NO-LEAF       False  latar daun tidak tersampel 0
+BAD-SHAPE     False  daun kartu 0#0 bentuk tak sah ['rgb(255,255,255)', [[1, 2, 3]]]
+RESTORE       True   []                                  geom_same True
+```
+
+`PSEUDO-BAND` awalnya salah jalur: `::before` dengan `inset:0` resolve ke kotak **kartu**, bukan daun, sehingga tertembak 6g (`kontras 1.000` + `delta 255.0`). Harness dikunci ke kotak daun -> merah lewat jalur pseudo yang benar.
+
+**Batas 6i yang diakui — ditulis, bukan ditambal:**
+
+1. `clip-path` pada leluhur daun yang **memotong** cat tidak terlihat oleh `getComputedStyle` rantai.
+2. Cat yang dipasang pada elemen **di luar** rantai DOM daun dengan `z-index` menimpa (mis. `::before` pada kartu) tidak masuk rantai `daun -> kartu`.
+3. `outline`, `backdrop-filter`, `mask`, dan elemen anak berposisi belum diuji — `paintAt` memeriksa tujuh properti, bukan seluruh bahasa CSS.
+4. Sweep ambang lebar pita belum ada: satu titik ukur `BAND-EXACT` (312px, setara kotak teks), ambang tidak.
 
 ### 20.12 Tripwire Anti-Chrome — Assertion Kedua (bypass stylesheet `!important`)
 
-**Status:** spec terkunci. Test masuk `d464dcb`; kanonikalisasi mendarat `060526d` (§20.11.1), guard per-berkas lulus audit (§20.12.1), escape heksadesimal mendarat `a9ac58a` (§20.11.2), entity di `_style_block` mendarat `fb6069c` (§20.11.3). **Entity di `<style>` sengaja TIDAK didekode** — raw-text element. §20.12 hijau berarti tripwire tidak menemukan chrome **dalam bentuk yang ia kenal**; ia tidak pernah bisa menutup pintu (h)/(i)/(j)/(k)/(l) — kelas cacat di level *objek yang diperiksa*, *relasi geometris*, dan *rantai identitas jangkar*, wilayah §20.13. Utang #1 §20.10 belum tertutup (delapan belas pintu, a–r).
+**Status:** spec terkunci. Test masuk `d464dcb`; kanonikalisasi mendarat `060526d` (§20.11.1), guard per-berkas lulus audit (§20.12.1), escape heksadesimal mendarat `a9ac58a` (§20.11.2), entity di `_style_block` mendarat `fb6069c` (§20.11.3). **Entity di `<style>` sengaja TIDAK didekode** — raw-text element. §20.12 hijau berarti tripwire tidak menemukan chrome **dalam bentuk yang ia kenal**; ia tidak pernah bisa menutup pintu (h)/(i)/(j)/(k)/(l) — kelas cacat di level *objek yang diperiksa*, *relasi geometris*, dan *rantai identitas jangkar*, wilayah §20.13. Utang #1 §20.10 belum tertutup (dua puluh pintu, a–t).
 
 `§20.11` hanya membaca `app.py` (atribut `style` inline). Itu **tidak cukup** — chrome bisa dipulihkan lewat stylesheet tanpa pernah dilihat tripwire. Dua temuan memperluas cakupannya:
 
@@ -1554,7 +1604,7 @@ Cetak log `blocks / rules / hits` **per berkas** ke stdout.
 
 ### 20.13 Gate Geometri Rilis — Probe CDP Headless (menggantikan regex `BARE`)
 
-**Status:** spec dikunci, skrip **mendarat** (`scripts/geo_gate.py`, masuk `45e21e2`). Syarat 6c mendarat `7b8ffa6` (§20.11.5), syarat 6d mendarat `10861ad` (§20.11.6/§20.11.7), syarat 6e dan 6f mendarat `d7eb225` (§20.11.8/§20.11.9), sisi ketiga 6e (`kpiRowIdx`, 6e-t) mendarat `11a9001` — **empat belas klausa bernomor, empat belas pintu tertutup (a–n)**. Angka tereproduksi independen oleh @dorowani pada sembilan lebar. `6g` warna muka kartu (§20.11.10) mendarat `726307f` — pintu kelima belas (o). `6h` koridor/daun/alpha (§20.11.11) mendarat di commit ini — pintu keenam belas sampai kedelapan belas (p/q/r) tertutup, **enam belas klausa bernomor**. Yang **belum** berspec: `-webkit-text-fill-color` yang menimpa `color` (warna yang dicat ≠ warna yang dibaca oleh `getComputedStyle`).
+**Status:** spec dikunci, skrip **mendarat** (`scripts/geo_gate.py`, masuk `45e21e2`). Syarat 6c mendarat `7b8ffa6` (§20.11.5), syarat 6d mendarat `10861ad` (§20.11.6/§20.11.7), syarat 6e dan 6f mendarat `d7eb225` (§20.11.8/§20.11.9), sisi ketiga 6e (`kpiRowIdx`, 6e-t) mendarat `11a9001` — **empat belas klausa bernomor, empat belas pintu tertutup (a–n)**. Angka tereproduksi independen oleh @dorowani pada sembilan lebar. `6g` warna muka kartu (§20.11.10) mendarat `726307f` — pintu kelima belas (o). `6h` koridor/daun/alpha (§20.11.11) mendarat `95c963e` — pintu keenam belas sampai kedelapan belas (p/q/r) tertutup. `6i` lapisan cat & tinta paksa (§20.11.12) mendarat di commit ini — pintu kesembilan belas (`-webkit-text-fill-color`, tinta) dan kedua puluh (pita lokal tepat kotak glyph, latar) tertutup, **tujuh belas klausa bernomor**. Yang **belum** berspec: `clip-path` pada leluhur daun, dan cat yang dipasang pada elemen **di luar** rantai DOM daun dengan `z-index`.
 
 **Kenapa gate ini ada: pintu keempat.** §20.11 membaca atribut `style` inline di `app.py`. §20.12 membaca rule yang **menyebut literal `upload-studio-header`** di blok `<style>`. Selector CSS tidak wajib menyebut nama atau kelas apa pun. Dibuktikan @banggapupa, direproduksi @dorowani sampai dua desimal — @390, tree clean `eea855d`:
 
@@ -1599,7 +1649,7 @@ Ambang per lebar (milik @dorowani, angka terukur `eea855d`):
 | 414 / 390 | 62.6 | ≤ 72 | 104 × 4 |
 | 360 / 320 | 62.6 | ≤ 80 | 104 × 4 |
 
-**Syarat sah — enam belas klausa bernomor yang masuk `ok` (1, 2, 3, 4, 5, 6a, 6b, 6c, 6d, 6e tiga sisi + 6e-t, 6f dua sisi, 6g, 6h, 7, 8).** Delapan belas adalah hitungan **pintu** (a–r), bukan hitungan klausa: menyebut "empat belas slot" mencampur dua besaran dan sudah dipakai untuk menutupi klausa yang hilang (`kpiRowIdx` tidak pernah masuk blok `ok` sampai `11a9001`). `ok` per lebar wajib memuat semuanya. Syarat 1 dan 6 **diamandemen** oleh §20.11.4 (pintu h/i), §20.11.5 (pintu j), §20.11.6 (pintu k), §20.11.7 (pintu l), §20.11.8 (pintu m), dan §20.11.9 (pintu n): plafon satu sisi, `querySelector` first-match, dan hitungan tanpa identitas sudah enam kali memberi hijau palsu.
+**Syarat sah — tujuh belas klausa bernomor yang masuk `ok` (1, 2, 3, 4, 5, 6a, 6b, 6c, 6d, 6e tiga sisi + 6e-t, 6f dua sisi, 6g, 6h, 6i, 7, 8).** Dua puluh adalah hitungan **pintu** (a–t), bukan hitungan klausa: menyebut "empat belas slot" mencampur dua besaran dan sudah dipakai untuk menutupi klausa yang hilang (`kpiRowIdx` tidak pernah masuk blok `ok` sampai `11a9001`). `ok` per lebar wajib memuat semuanya. Syarat 1 dan 6 **diamandemen** oleh §20.11.4 (pintu h/i), §20.11.5 (pintu j), §20.11.6 (pintu k), §20.11.7 (pintu l), §20.11.8 (pintu m), dan §20.11.9 (pintu n): plafon satu sisi, `querySelector` first-match, dan hitungan tanpa identitas sudah enam kali memberi hijau palsu.
 
 1. `16 <= gapToDz <= ambang[w]` — **dua sisi**. Plafon saja hijau saat header keluar alur (`32.0`, `36.0`, `41.6` semuanya PASS palsu).
 2. `cards == 4`
@@ -1615,7 +1665,8 @@ Ambang per lebar (milik @dorowani, angka terukur `eea855d`):
 6e-t. baris kartu: `len(set(kpiRowIdx)) == 1` **dan** `min(kpiRowIdx) >= 0` — `kpiInRow` hanya membuktikan keberadaan leluhur `stHorizontalBlock`, bukan baris yang **sama**; `-1` ditangkap klausa `min`, bukan `set`. Dua klausa, dua pekerjaan (§20.11.8 batas 2, mendarat `11a9001`)
 6f. muka kartu: `len(paint) == 4` dan setiap `backgroundImage` memuat `linear-gradient` — hitungan tidak membuktikan paint; `getComputedStyle` yang membuktikan (§20.11.9). **Batas terukur: menutup paint-kill (`none`), buta paint-swap (`#fff`/`#000`)**
 6g. warna muka kartu: dua pojok kartu disampel dari **piksel** (`FACE_INSET 10`, median 3×3), kontras `>= 4.5:1` **dan** cocok endpoint §18 indeks kartu ±8/kanal — `linear-gradient` di string bukan warna. **MENDARAT** `726307f` (§20.11.10)
-6h. koridor & daun terlemah: latar disampel **di dalam rect setiap daun teks** (bukan `leaves[0]`, bukan pojok kartu), median 3×3, titik `LEAF_GAP 6` px di luar kotak glyph; kontras `min` lintas daun per kartu `>= 4.5:1`; `parse_rgb` → `None` untuk alpha < 1 dan sintaks non-`rgb()` → FAIL eksplisit, nol konstanta default. **MENDARAT** commit ini (§20.11.11)
+6h. koridor & daun terlemah: latar disampel di **luar** kotak glyph tiap daun teks (bukan `leaves[0]`, bukan pojok kartu), median 3×3, dua radius `LEAF_GAPS = [3, 8]`; kontras `min` lintas daun per kartu `>= 4.5:1`; `parse_rgb` → `None` untuk alpha < 1 dan sintaks non-`rgb()` → FAIL eksplisit, nol konstanta default. **MENDARAT** `95c963e` (§20.11.11)
+6i. lapisan cat & tinta paksa: tiap daun wajib membawa `bad` = daftar pelanggaran di rantai `daun → kartu` (kartu dikecualikan); `backgroundColor`/`backgroundImage`/`box-shadow: inset`/`filter`/`mix-blend-mode` bukan default, `::-before`/`::after` ber-`content` dengan cat, dan `webkitTextFillColor != color` semuanya FAIL; bentuk item wajib `[col, bad, pts]` panjang 3. **MENDARAT** commit ini (§20.11.12)
 8. `errs == []` (`window.onerror` / `pageerror`)
 
 Bentuk `ok` yang dikunci:
@@ -1645,7 +1696,7 @@ ok = (gap is not None and 16 <= gap <= limit                    # 1 dua sisi
       and not m["errs"])                                         # 8
 ```
 
-`ok` **memuat** 6g (`726307f`) dan 6h; urutannya 6f → 6g → 6h, bukan saling menggantikan. Coersi dilarang di tiga tempat: `textCol` tak terbaca → FAIL `teks kartu i tidak terbaca`; `leaves` bukan empat grup → FAIL `latar daun tidak tersampel`; `parse_rgb` tak pernah jatuh ke `(255,255,255)` dan tidak lagi membaca `rgba(...,0)` sebagai putih opaque.
+`ok` **memuat** 6g (`726307f`), 6h (`95c963e`), dan 6i; urutannya 6f → 6g → 6h → 6i, bukan saling menggantikan. Coersi dilarang di empat tempat: `bad` hilang dari item daun → FAIL `bentuk tak sah`; `textCol` tak terbaca → FAIL `teks kartu i tidak terbaca`; `leaves` bukan empat grup → FAIL `latar daun tidak tersampel`; `parse_rgb` tak pernah jatuh ke `(255,255,255)` dan tidak lagi membaca `rgba(...,0)` sebagai putih opaque.
 
 `PROBE_JS` wajib mengembalikan `tops`, `gaps`, `h`, `errs`, `rowGap`, `hdrH`, `hdrDisp`, `hdrPos`, **`hdrTop`, `hdrBot`, `nHeaders`, `nTitles`, `hdrAnchored`, `nFileInputs`, `nDz`, `dzAnchored`, `kpiN`, `kpiIdx`, `kpiInRow`, `kpiRowIdx`, `paint`, `rects`, `textCol`, `leaves`** — bukan hanya `cards,h,gaps,lastBot,dzTop,gapToDz,hdrH,sw,cw`. `hdrTop`/`hdrBot` sudah dihitung untuk `rect`, cuma belum dikembalikan. 6g mendarat lewat dua field baru, bukan `paintEdge`, dan 6h lewat satu field ketiga: `PROBE_JS` mengembalikan `rects`, `textCol`, dan `leaves`; `FACE_JS` menyampel dua pojok kartu, `FACE_LEAF_JS` menyampel latar tiap daun — **dari tangkapan yang sama**, nol capture tambahan. Nama field-nya beda dari rencana spec awal; kode yang mengikat.
 
@@ -1707,7 +1758,7 @@ Jarak kartu `16 → 0` adalah penyakit asli §20.2 poin 1 yang memicu seluruh si
 
 **DoD §20.13:**
 - [ ] `scripts/geo_gate.py` di repo, nol dependency baru.
-- [x] `ok` memuat **enam belas klausa bernomor** di atas (6e tiga sisi + 6e-t, 6f dua sisi, 6g warna muka, 6h koridor daun); 6g dan 6h berdiri sesudah 6f, bukan `gap <= limit` saja.
+- [x] `ok` memuat **tujuh belas klausa bernomor** di atas (6e tiga sisi + 6e-t, 6f dua sisi, 6g warna muka, 6h koridor daun, 6i lapisan cat & tinta paksa); 6g, 6h, dan 6i berdiri sesudah 6f, bukan `gap <= limit` saja.
 - [ ] Bukti bergigi, tiga injeksi terpisah: (a) `row-gap: 0` pada baris KPI -> FAIL syarat 5 & 7; (b) kartu 2 dipaksa tinggi 170 -> FAIL syarat 4; (c) `.upload-studio-header` dihapus atau `position: absolute` -> FAIL syarat 6b. Restore -> PASS.
 - [ ] Bukti bergigi jangkar & alur, tiga injeksi terpisah: (d) decoy-first + asli `absolute` -> FAIL 6a (`nHeaders=2`); (e) class-swap (asli ganti kelas, decoy berkelas h≈20) -> FAIL 6a (`hdrAnchored=False`); (f) `position:absolute` / `translateY(24px)` / `margin-top:-40px` pada **leluhur** header -> FAIL 6c. Restore -> PASS.
 - [ ] Bukti bergigi jangkar dropzone, empat injeksi terpisah: (g) decoy `stFileUploaderDropzone` di posisi baseline + dz asli `margin-top:34px` -> FAIL 6d (gap nyata 96.7 tapi probe baca 62.7); (h) decoy yang menyalin `input[type=file]` + `aria-label` -> FAIL 6d (`nFileInputs=2`); (i) `data-testid` dipindah ke `<style>` -> FAIL 6d (`dzTop 0`, gap `-739.3`); (j) **relokasi `data-testid`**: decoy memuat testid + input + aria di posisi baseline, dropzone asli kehilangan testid dan bergeser ke `903.9` -> FAIL 6d (`nFileInputs=2`, jangkar bukan testid). Restore -> PASS.
@@ -1718,4 +1769,5 @@ Jarak kartu `16 → 0` adalah penyakit asli §20.2 poin 1 yang memicu seluruh si
 - [ ] Bukti bergigi muka kartu (6f), mendarat `d7eb225`: `background-image: none` pada kartu ke-4 **tanpa** menggeser `lastBot`/`dzTop`/`gapToDz` (739.3 / 801.9 / 62.7) -> FAIL `paint`. Restore -> PASS.
 - [x] **6g warna muka kartu (§20.11.10) — MENDARAT `726307f`:** `Page.captureScreenshot` sekali per lebar (bukan `clip` per kartu), sampel median 3×3 di dua pojok kartu `FACE_INSET = 10`; kontras `>= 4.5:1` (bukan 4.8 — baseline grandfathered `4.557:1` §19.3) **dan** warna pojok = endpoint §18 indeks kartu ±8/kanal. Coersi null → FAIL. Gigi: `#fff` -> FAIL kontras; `#000` -> FAIL token walau `21.00:1`; `none` -> FAIL 6f; geometri `739.3 / 801.9 / 62.7` wajib tidak berubah di ketiganya; restore -> PASS.
 - [x] **6h koridor/daun/alpha (§20.11.11) — MENDARAT di commit ini:** gigi wajib, kelimanya dengan `739.3 / 801.9 / 62.7` dan `h 104×4` tidak bergeser: `BASE` PASS sembilan lebar; daun nilai kartu 0 dipaksa `rgb(78,54,226)` -> FAIL `daun terlemah kartu 0`; `rgba(255,255,255,0)` -> FAIL `warna tidak terbaca`; pita putih di belakang teks -> FAIL kontras `1.000`; `none` -> FAIL lewat 6f; restore -> PASS.
+- [x] **6i lapisan cat & tinta paksa (§20.11.12) — MENDARAT di commit ini:** gigi wajib, semuanya dengan `739.3 / 801.9 / 62.7` dan `h 104×4` diam: `BASE` PASS sembilan lebar; daun `DoD Strict` dipaksa `background: rgb(255,255,255)` (pita tepat kotak teks, kotak `[39, 676.25, 312, 29.4375]`) -> FAIL `lapisan cat di rantai`; `webkitTextFillColor: rgba(255,255,255,0)` + `color` putih -> FAIL `fill=… vs color=…`; `filter: opacity(0.02)` -> FAIL; `::before` ber-`content` dengan latar -> FAIL; `rgba(255,255,255,0)` lewat `color` -> FAIL langkah 3 lama; `none` -> FAIL lewat 6f; item daun bentuk salah -> FAIL `bentuk tak sah`; restore -> PASS.
 - [ ] `BARE` tidak ada di suite mana pun.
