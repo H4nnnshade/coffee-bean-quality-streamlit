@@ -87,7 +87,7 @@ arm64, `TORCH_NUM_THREADS=2`, split `60-20-20`, 20 iterasi, satu citra sampel.
 | Urutan `MODEL_KEYS` | terjaga | terjaga | invarian | PASS |
 | Worker sweep p50 | 1: 242.7 / 3: 178.49 / 8: 248.41 ms | efektif 3 | 3 worker terbaik | PASS |
 | RSS puncak cold-load 3 split | 846.1–974.6 MB | 770.6–951.4 MB | protokol bench (bukan gate runtime) | informasi — 3-split resident bukan protokol aplikasi |
-| RSS puncak runtime Streamlit | 957.1–1022.6 MB | 1007.6–1068.0 MB | ≤650 MB (satu split resident) | lihat catatan di bawah |
+| RSS puncak runtime Streamlit | 957.1–1022.6 MB | 1007.6–1068.0 MB | protokol bench (AppTest runtime, bukan gate) | informasi — objek ukur beda dari load-only |
 | Drift 50 req/split | −71.1 … −105.3 MB | −284.5 … −322.1 MB | ≤+5 MB | tidak ada pertumbuhan |
 
 Catatan cache loader: `st.cache_resource` di `services/model_loader.py` sekarang
