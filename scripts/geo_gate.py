@@ -7,7 +7,7 @@ RFC6455 minimal, jadi `requirements.txt` tidak berubah.
 Pemakaian:
     .venv/bin/python scripts/geo_gate.py --url http://127.0.0.1:8767
 
-Exit 0 = sembilan lebar lulus delapan belas slot. Exit 1 = ada pelanggaran.
+Exit 0 = sembilan lebar lulus sembilan belas slot. Exit 1 = ada pelanggaran.
 Batas: probe ini mengukur geometri akhir, bukan penyebabnya.
 """
 from __future__ import annotations
@@ -130,6 +130,16 @@ PROBE_JS = r"""(() => {
     const op = parseFloat(cs.opacity);
     if (!isNaN(op) && op !== 1) bad.push('opacity=' + cs.opacity);
     if (cs.visibility && cs.visibility !== 'visible') bad.push('visibility=' + cs.visibility);
+    // 20.11.14 / 6k: clip-path memotong cat tanpa mengubah `color` dan tanpa
+    // menggeser satu titik sampel -- paintAt tidak pernah melihatnya karena ia
+    // membaca background/filter/::before, bukan geometri klip. `backdrop-filter`
+    // juga BUKAN `filter`, jadi klausa di atas tidak menyentuhnya. `mask` satu
+    // keluarga dengan clip: piksel dibuang, computed style tetap bersih.
+    if (cs.clipPath && cs.clipPath !== 'none') bad.push('clip-path=' + cs.clipPath);
+    if (cs.backdropFilter && cs.backdropFilter !== 'none')
+      bad.push('backdrop=' + cs.backdropFilter.slice(0, 32));
+    const mk = cs.maskImage || cs.webkitMaskImage;
+    if (mk && mk !== 'none') bad.push('mask=' + mk.slice(0, 32));
     const fill = cs.webkitTextFillColor;
     if (fill && cs.color && fill !== cs.color) bad.push('fill=' + fill + ' vs color=' + cs.color);
     for (const pe of ['::before', '::after']) {
@@ -551,7 +561,7 @@ def stop_delta(i: int, pair: list) -> float:
 
 
 def verdict(w: int, m: dict) -> tuple[bool, list[str]]:
-    """Delapan belas slot sah ARCHITECTURE.md 20.13. Kembalikan (ok, alasan gagal)."""
+    """Sembilan belas slot sah ARCHITECTURE.md 20.13. Kembalikan (ok, alasan gagal)."""
     limit = THRESHOLDS[w]
     fails = []
     gap = m.get("gapToDz")
@@ -771,7 +781,7 @@ def main() -> int:
         return 1
     worst = min((m.get("faceMs") or 0.0) for _w, m, _ok, _why in rows) if rows else 0.0
     print(f"\n6g+6h sampling: 1 tangkapan/lebar, tercepat {worst:.0f} ms")
-    print("\nGATE PASS: sembilan lebar lulus delapan belas slot 20.13 (6a-6j).")
+    print("\nGATE PASS: sembilan lebar lulus sembilan belas slot 20.13 (6a-6k).")
     return 0
 
 
