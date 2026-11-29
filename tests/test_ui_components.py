@@ -108,8 +108,10 @@ class TestUIComponents(unittest.TestCase):
         self.assertIn("border-left: 4px solid " + CLASS_CHIP_COLORS["premium"], rendered)
         self.assertIn("box-shadow:", rendered)
         self.assertNotIn("box-shadow: none", rendered)
-        # Tint lama tidak boleh jadi latar kartu lagi.
-        self.assertNotIn(CLASS_LIGHT_BG["premium"] + " 0%", rendered)
+        # Tint lama tidak boleh jadi latar kartu lagi — baik bentuk gradient
+        # (``#ECFDF5 0%``) maupun flat ``background: #ECFDF5``.
+        for tint in CLASS_LIGHT_BG.values():
+            self.assertNotIn(tint, rendered)
 
     @patch("streamlit.markdown")
     def test_render_prediction_badge_left_accent_meets_text_contrast(self, mock_markdown):
