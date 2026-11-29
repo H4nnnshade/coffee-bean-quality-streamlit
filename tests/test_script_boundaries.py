@@ -50,10 +50,9 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
-# Every Python module reachable from the running application. Root-level files
-# are globbed rather than listed, so a new top-level module is scanned by default
+# Directories that are not application runtime. Everything else -- root modules
+# and any package directory -- is scanned, so new code is covered by default
 # instead of silently escaping the check.
-RUNTIME_DIRS = ("ui", "core", "services")
 SKIP_DIRS = {"__pycache__", "tests", "scripts", "bench", ".venv", ".git", "pages"}
 
 TARGET_ROOT = "scripts"
@@ -91,17 +90,19 @@ _TripleQuotes = ('"""', "'''")
 
 
 def _runtime_sources():
-    """All runtime .py files: root-level modules plus the app packages."""
-    for path in sorted(REPO_ROOT.glob("*.py")):
-        yield path
-    for dirname in RUNTIME_DIRS:
-        root = REPO_ROOT / dirname
-        if not root.is_dir():
+    """Every .py file in the repo that is not tooling, tests, or vendored code.
+
+    Enumerating directories was a hole: `RUNTIME_DIRS` was a hardcoded list, so
+    a new top-level package that imports `scripts/` escaped the scan (probe
+    MUT-PKG stayed green on 44b3488). Walking the tree with a skip set fixes it
+    for the same reason root modules are globbed rather than listed -- new code
+    is covered by default instead of by remembering to edit a tuple.
+    """
+    for path in sorted(REPO_ROOT.rglob("*.py")):
+        rel_parts = set(path.relative_to(REPO_ROOT).parts)
+        if SKIP_DIRS & rel_parts:
             continue
-        for path in sorted(root.rglob("*.py")):
-            if SKIP_DIRS & set(path.relative_to(REPO_ROOT).parts):
-                continue
-            yield path
+        yield path
 
 
 def _static_roots(tree):
@@ -293,6 +294,21 @@ class TestScriptBoundaries(unittest.TestCase):
             "config.py",
             scanned,
             "config.py missing from the scanned set; services import it at runtime",
+        )
+
+    def test_every_runtime_dir_is_scanned(self):
+        """Guard the guard: a new top-level package must be scanned by default."""
+        expected = set()
+        for path in REPO_ROOT.rglob("*.py"):
+            if SKIP_DIRS & set(path.relative_to(REPO_ROOT).parts):
+                continue
+            expected.add(path)
+        missing = sorted(str(p.relative_to(REPO_ROOT)) for p in expected - set(_runtime_sources()))
+        self.assertEqual(
+            missing,
+            [],
+            "runtime modules not scanned (hardcoded enumeration crept back in): %s"
+            % (missing,),
         )
 
     def _stderr_of(self, env):
