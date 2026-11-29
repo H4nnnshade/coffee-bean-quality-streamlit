@@ -784,11 +784,12 @@ def main() -> int:
     finally:
         proc.kill()
 
-    print(f"{'w':>5} {'hdrH':>6} {'gapToDz':>8} {'limit':>6} {'cards':>6} "
+    print(f"{'w':>5} {'hdrH':>6} {'dzH':>6} {'gapToDz':>8} {'limit':>6} {'cards':>6} "
           f"{'rowGap':>7} {'heights':>22} {'sw/cw':>11}  verdict")
     for w, m, ok, _why in rows:
         heights = ",".join(str(x) for x in m.get("h", []))
-        print(f"{w:>5} {str(m.get('hdrH')):>6} {str(m.get('gapToDz')):>8} "
+        print(f"{w:>5} {str(m.get('hdrH')):>6} {str(m.get('dzH')):>6} "
+              f"{str(m.get('gapToDz')):>8} "
               f"{THRESHOLDS[w]:>6} {str(m.get('cards')):>6} "
               f"{str(m.get('rowGap')):>7} {heights:>22} "
               f"{str(m.get('sw'))+'/'+str(m.get('cw')):>11}  {'PASS' if ok else 'FAIL'}")
