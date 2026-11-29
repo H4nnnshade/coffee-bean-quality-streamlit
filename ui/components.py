@@ -609,19 +609,21 @@ def render_prediction_badge(display_name: str, confidence: float, class_key: str
     safe_name = html.escape(str(display_name))
     clean_key = class_key.lower()
     color = CLASS_CHIP_COLORS.get(clean_key, "#2563EB")
-    bg_color = CLASS_LIGHT_BG.get(clean_key, "#F8FAFC")
-    border_color = CLASS_LIGHT_BORDER.get(clean_key, "#E2E8F0")
     desc = CLASS_DESCRIPTIONS.get(clean_key, "Klasifikasi hasil evaluasi inferensi CNN-SVM")
 
+    # Surface separation: solid white body + neutral Slate-200 border + soft shadow.
+    # The tinted 135deg gradient read as a dirty/dark smudge (tint vs page white was
+    # only 1.04-1.10:1, card border 1.25-1.42:1). Class identity now rides solely on
+    # the 4px left accent (CLASS_CHIP_COLORS, >=4.5:1 vs #FFFFFF) plus the dot/pill.
     badge_html = f"""
     <div style="
-        background: linear-gradient(135deg, {bg_color} 0%, #FFFFFF 100%);
-        border: 1px solid {border_color};
+        background: #FFFFFF;
+        border: 1px solid #E2E8F0;
         border-left: 4px solid {color};
         padding: 14px 16px;
         border-radius: 12px;
         margin-bottom: 12px;
-        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 2px 8px -1px rgba(15, 23, 42, 0.03);
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
         transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
     ">
         <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">

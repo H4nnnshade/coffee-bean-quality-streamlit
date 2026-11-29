@@ -92,6 +92,38 @@ class TestUIComponents(unittest.TestCase):
         self.assertNotIn("<script>", call_arg)
         self.assertIn("&lt;script&gt;", call_arg)
 
+    @patch("streamlit.markdown")
+    def test_render_prediction_badge_surface_is_white_with_neutral_border(self, mock_markdown):
+        """Kartu prediksi: body putih solid + border netral + shadow (spec @dara).
+
+        Regresi yang dijaga: gradient tint 135deg (yang terbaca sebagai noda gelap)
+        tidak boleh kembali, dan aksen kelas hanya boleh lewat border kiri.
+        """
+        render_prediction_badge("Premium", 0.91, "premium")
+        rendered = mock_markdown.call_args[0][0]
+
+        self.assertNotIn("linear-gradient", rendered)
+        self.assertIn("background: #FFFFFF;", rendered)
+        self.assertIn("border: 1px solid #E2E8F0;", rendered)
+        self.assertIn("border-left: 4px solid " + CLASS_CHIP_COLORS["premium"], rendered)
+        self.assertIn("box-shadow:", rendered)
+        self.assertNotIn("box-shadow: none", rendered)
+        # Tint lama tidak boleh jadi latar kartu lagi.
+        self.assertNotIn(CLASS_LIGHT_BG["premium"] + " 0%", rendered)
+
+    @patch("streamlit.markdown")
+    def test_render_prediction_badge_left_accent_meets_text_contrast(self, mock_markdown):
+        """Border kiri 4px wajib pakai token chip yang lolos >= 4.5:1 vs putih."""
+        for key, hexv in CLASS_CHIP_COLORS.items():
+            with self.subTest(cls=key):
+                render_prediction_badge("X", 0.5, key)
+                rendered = "".join(str(c[0][0]) for c in mock_markdown.call_args_list)
+                self.assertIn("border-left: 4px solid " + hexv, rendered)
+                self.assertNotIn("border-left: 4px solid #DC2626", rendered)
+                self.assertNotIn("border-left: 4px solid #D97706", rendered)
+                self.assertNotIn("border-left: 4px solid #059669", rendered)
+                mock_markdown.reset_mock()
+
     @patch("streamlit.dataframe")
     @patch("streamlit.columns")
     @patch("streamlit.markdown")
