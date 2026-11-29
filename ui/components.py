@@ -63,12 +63,6 @@ CLASS_LIGHT_BG = {
     "peaberry": "#EFF6FF",
     "premium": "#ECFDF5",
 }
-CLASS_LIGHT_BORDER = {
-    "defect": "#FECDD3",
-    "longberry": "#FDE68A",
-    "peaberry": "#BFDBFE",
-    "premium": "#A7F3D0",
-}
 CLASS_DESCRIPTIONS = {
     "defect": "Biji cacat fisik, berlubang akibat serangga, hitam, atau pecah",
     "longberry": "Biji varietas khusus berkarakter fisik memanjang dan pipih",
