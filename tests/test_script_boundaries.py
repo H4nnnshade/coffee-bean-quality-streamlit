@@ -50,10 +50,25 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
-# Directories that are not application runtime. Everything else -- root modules
-# and any package directory -- is scanned, so new code is covered by default
-# instead of silently escaping the check.
+# Directories that are not application runtime, matched against the FIRST path
+# segment of a repo-relative path only. Everything else -- root modules and any
+# package directory, however deep -- is scanned, so new code is covered by
+# default instead of silently escaping the check.
 SKIP_DIRS = {"__pycache__", "tests", "scripts", "bench", ".venv", ".git", "pages"}
+
+
+def _is_scanned(rel):
+    """True when a repo-relative path is application runtime.
+
+    Anchoring to the first segment is the fix for a hole in the predicate
+    itself: any-depth matching skipped `ui/pages/x.py`, `ui/bench/x.py` and
+    `core/tests/x.py` because a runtime package happened to contain a directory
+    named like a top-level skip entry (probe MUT-NESTED, green on 09d8e71).
+    Anchoring also keeps `pages/x.py` skipped for the right reason -- Streamlit
+    multipage lives at the repo root, never as a package name inside the app.
+    """
+    parts = rel.parts
+    return bool(parts) and parts[0] not in SKIP_DIRS
 
 TARGET_ROOT = "scripts"
 TARGET_PREFIX = TARGET_ROOT + "."
@@ -99,8 +114,7 @@ def _runtime_sources():
     is covered by default instead of by remembering to edit a tuple.
     """
     for path in sorted(REPO_ROOT.rglob("*.py")):
-        rel_parts = set(path.relative_to(REPO_ROOT).parts)
-        if SKIP_DIRS & rel_parts:
+        if not _is_scanned(path.relative_to(REPO_ROOT)):
             continue
         yield path
 
@@ -297,12 +311,43 @@ class TestScriptBoundaries(unittest.TestCase):
         )
 
     def test_every_runtime_dir_is_scanned(self):
-        """Guard the guard: a new top-level package must be scanned by default."""
-        expected = set()
-        for path in REPO_ROOT.rglob("*.py"):
-            if SKIP_DIRS & set(path.relative_to(REPO_ROOT).parts):
-                continue
-            expected.add(path)
+        """Guard the guard against an oracle outside this predicate.
+
+        The previous guard re-derived `expected` with the same expression as the
+        code under test, so it was a mirror of the bug, not a check on it: it
+        stayed green while `ui/pages/` imports went unscanned. `git ls-files` is
+        an independent view of what exists. `--others --exclude-standard` is
+        required -- without it the oracle is blind to a runtime package that has
+        not been committed yet, which is exactly the moment a boundary can slip
+        in. If git is unavailable the guard skips loudly instead of falling back
+        to `rglob`, because a fallback would restore the mirror.
+        """
+        try:
+            proc = subprocess.run(
+                [
+                    "git", "ls-files", "-z", "--cached",
+                    "--others", "--exclude-standard", "*.py",
+                ],
+                cwd=str(REPO_ROOT),
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                timeout=60,
+            )
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise unittest.SkipTest("git unavailable for the scan oracle: %s" % exc)
+        if proc.returncode != 0:
+            raise unittest.SkipTest(
+                "git ls-files failed rc=%d: %s"
+                % (proc.returncode, proc.stderr.decode("utf-8", "replace")[-300:])
+            )
+        listed = [
+            entry for entry in proc.stdout.decode("utf-8", "replace").split("\0")
+            if entry
+        ]
+        self.assertGreater(len(listed), 0, "git ls-files returned nothing")
+        expected = {
+            REPO_ROOT / entry for entry in listed if _is_scanned(Path(entry))
+        }
         missing = sorted(str(p.relative_to(REPO_ROOT)) for p in expected - set(_runtime_sources()))
         self.assertEqual(
             missing,
@@ -310,6 +355,36 @@ class TestScriptBoundaries(unittest.TestCase):
             "runtime modules not scanned (hardcoded enumeration crept back in): %s"
             % (missing,),
         )
+
+    def test_is_scanned_predicate_table(self):
+        """`_is_scanned` anchors on the first segment -- asserted with no filesystem.
+
+        This is the tooth that kills the "guard mirrors the bug" class: the table
+        states the rule directly, so reverting the anchor goes red here even if
+        the walk and the guard were re-aligned to match each other.
+        """
+        table = [
+            ("config.py", True),
+            ("helpers_probe.py", True),
+            ("probe_pkg/__init__.py", True),
+            ("probe_pkg/sub/deep.py", True),
+            ("ui/pages/x.py", True),
+            ("ui/bench/x.py", True),
+            ("core/tests/x.py", True),
+            ("pages/x.py", False),
+            ("tests/x.py", False),
+            ("scripts/x.py", False),
+            ("bench/x.py", False),
+            (".venv/lib/x.py", False),
+            ("__pycache__/x.py", False),
+        ]
+        for rel, want in table:
+            self.assertEqual(
+                _is_scanned(Path(rel)),
+                want,
+                "%s: expected scanned=%s; SKIP_DIRS must match the first segment only"
+                % (rel, want),
+            )
 
     def _stderr_of(self, env):
         proc = _run_probe(env)
