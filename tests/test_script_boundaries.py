@@ -4,8 +4,9 @@ Spec: ARCHITECTURE.md 20.11.14 "Batas alat ukur" (paragraph beside the 6k bound)
 Two teeth, both dataset-free:
 
 1. No runtime module may import `scripts` -- the tools are not importable API.
-2. `scripts/rss_probe_app.py` is fail-closed: without PROBE_OUT / PROBE_SAMPLE it
-   dies before rendering anything, so it can never become a second entrypoint.
+2. `scripts/rss_probe_app.py` is fail-closed **per variable**: with PROBE_SAMPLE
+   supplied it must die naming PROBE_OUT; with PROBE_OUT supplied it must die
+   naming PROBE_SAMPLE. One run with both env vars stripped proves neither.
 
 Tooth 1 runs four independent detectors on purpose. A single detector is a
 narrowing, not an improvement: AST alone is blind to `importlib.import_module`
@@ -14,8 +15,19 @@ Each layer covers a shape the others miss:
 
     L1  ast.Import / ast.ImportFrom            static imports
     L2  __import__ / importlib.import_module   dynamic imports with a literal
-    L3  every string constant, joined          "scr" + "ipts.x" concatenation
-    L4  raw source regex                       anything L1-L3 cannot parse
+    L3  string constants, docstrings excluded  "scr" + "ipts.x" concatenation
+    L4  raw source regex, outside strings      anything L1-L3 cannot parse
+
+Docstrings are excluded from L3 and L4 on purpose. A runtime module that says
+"see scripts/bench_fanout.py for how this was measured" is documentation, not a
+dependency; flagging it would make the paragraph at ARCHITECTURE.md:1550 punish
+the very reference it asks people to write. Comments are excluded from L4 for
+the same reason.
+
+Reference convention that keeps L3 quiet: write tool paths in slash form
+(`scripts/bench_fanout.py`), never module form (`scripts.bench_fanout`) inside a
+live string. L3 matches the dot form only, so documentation in slash form is
+green while a real dotted import target is red.
 
 `config.py` is scanned as a runtime module: `services/feature_extractor.py:10`
 and `services/model_loader.py:14` both import it, so an `import scripts` there
@@ -32,6 +44,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -52,6 +65,9 @@ _DYNAMIC_IMPORTERS = {"__import__", "import_module"}
 _IMPORT_CALL_RE = re.compile(
     r"^\s*(?:from\s+%s\b|import\s+%s\b)" % (TARGET_ROOT, TARGET_ROOT)
 )
+
+_DOC_OWNERS = (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
+_TripleQuotes = ('"""', "'''")
 
 
 def _runtime_sources():
@@ -111,13 +127,73 @@ def _dynamic_targets(tree):
     return hits
 
 
+def _docstring_node_ids(tree):
+    """Node ids of docstrings: first statement of a module/def/class body."""
+    skip = set()
+    for node in ast.walk(tree):
+        if not isinstance(node, _DOC_OWNERS):
+            continue
+        body = getattr(node, "body", None)
+        if not body:
+            continue
+        first = body[0]
+        if (
+            isinstance(first, ast.Expr)
+            and isinstance(first.value, ast.Constant)
+            and isinstance(first.value.value, str)
+        ):
+            skip.add(id(first.value))
+    return skip
+
+
 def _joined_strings(tree):
-    """L3 -- concatenate every string constant so `"scr" + "ipts.x"` is visible."""
+    """L3 -- concatenate non-docstring string constants so `"scr" + "ipts.x"` shows."""
+    skip = _docstring_node_ids(tree)
     parts = [
         node.value for node in ast.walk(tree)
-        if isinstance(node, ast.Constant) and isinstance(node.value, str)
+        if isinstance(node, ast.Constant)
+        and isinstance(node.value, str)
+        and id(node) not in skip
     ]
     return "".join(parts)
+
+
+def _code_only_lines(text):
+    """Yield (line_no, line) with triple-quoted string spans and comments removed.
+
+    L4 exists to catch import shapes the AST cannot reach; matching text inside a
+    docstring or after a `#` would instead report prose. This is a small state
+    machine, not a parser -- it tracks triple quotes and the first `#` outside a
+    string, which is everything a line-oriented detector needs.
+    """
+    in_triple = None
+    for line_no, line in enumerate(text.splitlines(), start=1):
+        out = []
+        i = 0
+        length = len(line)
+        while i < length:
+            if in_triple is not None:
+                end = line.find(in_triple, i)
+                if end == -1:
+                    break
+                i = end + len(in_triple)
+                in_triple = None
+                continue
+            matched = None
+            for quote in _TripleQuotes:
+                if line.startswith(quote, i):
+                    matched = quote
+                    break
+            if matched is not None:
+                in_triple = matched
+                i += len(matched)
+                continue
+            char = line[i]
+            if char == "#":
+                break
+            out.append(char)
+            i += 1
+        yield line_no, "".join(out)
 
 
 def _imports_scripts(path):
@@ -140,13 +216,32 @@ def _imports_scripts(path):
         if TARGET_PREFIX in _joined_strings(tree):
             hits.append(("L3-strings", TARGET_PREFIX))
 
-    # L4 -- raw text, ignores AST entirely. Prose that mentions `scripts/` is a
-    # comment, not an import, so only import-shaped lines count.
-    for line_no, line in enumerate(text.splitlines(), start=1):
+    # L4 -- raw text, ignores AST entirely, skips docstrings and comments.
+    for line_no, line in _code_only_lines(text):
         if _IMPORT_CALL_RE.match(line):
             hits.append(("L4-raw", "line %d" % line_no))
 
     return hits
+
+
+def _clean_env():
+    """Environment with every PROBE_* variable removed."""
+    return {
+        key: value
+        for key, value in os.environ.items()
+        if not key.startswith("PROBE_")
+    }
+
+
+def _run_probe(env):
+    return subprocess.run(
+        [sys.executable, str(PROBE_APP)],
+        cwd=str(REPO_ROOT),
+        env=env,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        timeout=60,
+    )
 
 
 class TestScriptBoundaries(unittest.TestCase):
@@ -180,29 +275,45 @@ class TestScriptBoundaries(unittest.TestCase):
             "config.py missing from the scanned set; services import it at runtime",
         )
 
-    def test_probe_app_fails_closed_without_env(self):
-        """No PROBE_OUT/PROBE_SAMPLE -> non-zero exit, message names the env var."""
-        self.assertTrue(PROBE_APP.is_file(), "probe app missing: %s" % PROBE_APP)
-
-        env = {
-            key: value
-            for key, value in os.environ.items()
-            if not key.startswith("PROBE_")
-        }
-        proc = subprocess.run(
-            [sys.executable, str(PROBE_APP)],
-            cwd=str(REPO_ROOT),
-            env=env,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            timeout=60,
-        )
-        stderr = proc.stderr.decode("utf-8", "replace")
+    def _stderr_of(self, env):
+        proc = _run_probe(env)
         self.assertNotEqual(
             proc.returncode,
             0,
-            "probe app exited 0 without PROBE_* env; it is not fail-closed",
+            "probe app exited 0; it is not fail-closed for env %r"
+            % (sorted(k for k in env if k.startswith("PROBE_")),),
         )
+        return proc.stderr.decode("utf-8", "replace")
+
+    def test_probe_app_requires_probe_out(self):
+        """PROBE_SAMPLE present, PROBE_OUT absent -> dies naming PROBE_OUT."""
+        self.assertTrue(PROBE_APP.is_file(), "probe app missing: %s" % PROBE_APP)
+        env = _clean_env()
+        env["PROBE_SAMPLE"] = "/dev/null/not-used"
+        stderr = self._stderr_of(env)
+        self.assertIn(
+            "PROBE_OUT",
+            stderr,
+            "expected PROBE_OUT named in stderr, got: %r" % stderr[-400:],
+        )
+
+    def test_probe_app_requires_probe_sample(self):
+        """PROBE_OUT present, PROBE_SAMPLE absent -> dies naming PROBE_SAMPLE."""
+        self.assertTrue(PROBE_APP.is_file(), "probe app missing: %s" % PROBE_APP)
+        env = _clean_env()
+        with tempfile.TemporaryDirectory() as tmp:
+            env["PROBE_OUT"] = str(Path(tmp) / "probe.json")
+            stderr = self._stderr_of(env)
+        self.assertIn(
+            "PROBE_SAMPLE",
+            stderr,
+            "expected PROBE_SAMPLE named in stderr, got: %r" % stderr[-400:],
+        )
+
+    def test_probe_app_fails_closed_without_env(self):
+        """Both PROBE_OUT and PROBE_SAMPLE absent -> non-zero, reason unconstrained."""
+        self.assertTrue(PROBE_APP.is_file(), "probe app missing: %s" % PROBE_APP)
+        stderr = self._stderr_of(_clean_env())
         self.assertIn(
             "PROBE_",
             stderr,

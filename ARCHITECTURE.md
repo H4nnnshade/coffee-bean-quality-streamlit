@@ -1554,7 +1554,9 @@ RESTORE        True   []   geom_same=True
 - Tidak ada `pages/` di repo, jadi `scripts/*.py` tidak pernah auto-run sebagai halaman Streamlit.
 - **Cakupan §20.13 = `scripts/geo_gate.py` saja.** Skrip di luar itu tidak dibaca gate, tidak menambah vektor keamanan, dan tidak boleh dipakai sebagai entrypoint aplikasi.
 
-Gigi: `tests/test_script_boundaries.py` — (1) `ast` scan seluruh modul runtime menolak `import scripts`, (2) menjalankan `rss_probe_app.py` tanpa `PROBE_*` harus `returncode != 0` dengan `PROBE_` di stderr. Nol dataset dibutuhkan. Tanpa dua assert ini paragraf di atas cuma kalimat.
+Gigi: `tests/test_script_boundaries.py` — (1) pemindai **empat lapis** atas `app.py`, `config.py`, `ui/`, `core/`, `services/`: `L1` `ast.Import`/`ImportFrom`, `L2` `__import__`/`importlib.import_module`, `L3` gabungan konstanta string (menangkap `"scr" + "ipts.x"` yang grep tidak lihat), `L4` regex baris kode. (2) **tiga run probe**, nama variabel jadi assertion bukan substring: `PROBE_OUT` absen → mati menyebut `PROBE_OUT`, `PROBE_SAMPLE` absen → mati menyebut `PROBE_SAMPLE`, keduanya absen → `returncode != 0`. Satu run dengan substring `PROBE_` hijau walau satu sisi dilunakkan — itu lubang yang sekarang tertutup. Nol dataset dibutuhkan. Tanpa gigi ini paragraf di atas cuma kalimat.
+
+**Batas FP gigi (1) — disempitkan di kode, bukan ditulis sebagai kalimat yang harus diingat.** Docstring modul/fungsi/kelas dikecualikan dari `L3` dan `L4`; komentar dikecualikan dari `L4`. Rujukan alat ukur di docstring runtime ditulis bentuk garis miring (`scripts/bench_fanout.py`), bukan bentuk modul (`scripts.bench_fanout`) — `L3` hanya cocok pada bentuk bertitik, jadi dokumentasi garis miring hijau sementara target impor sungguhan tetap merah.
 
 
 ### 20.12 Tripwire Anti-Chrome — Assertion Kedua (bypass stylesheet `!important`)
