@@ -426,6 +426,14 @@ class TestUIComponents(unittest.TestCase):
         self.assertNotIn("; color: rgba(15, 23, 42", full_text)
         self.assertNotIn(" color: rgba(15, 23, 42", full_text)
 
+        # Gigi penambahan deklarasi: count == 16 hanya menangkap substitusi.
+        # Pakai regex yang SUDAH ada di file ini (TestNoStaleHexTextColor) supaya
+        # tidak ada dua sumber kebenaran berbeda untuk deklarasi warna teks.
+        vals = [v.strip() for v in TestNoStaleHexTextColor._TEXT_COLOR_DECL.findall(full_text)]
+        self.assertEqual(len(vals), 17)                              # anti-penambahan
+        self.assertEqual(sorted(set(vals)), ["#0F172A", "#1E293B"])  # nilai terbatas
+        self.assertEqual(vals.count("#0F172A"), 16)                  # jumlah ink
+
         # Halo & plester dilarang: glow dibuang total, text-shadow mati.
         self.assertNotIn("box-shadow", full_text)
         self.assertNotIn("text-shadow", full_text)
