@@ -110,7 +110,7 @@ def render_kpi_metrics_bar(selected_split: str = DEFAULT_SPLIT) -> str:
         st.markdown(
             _clean_html(f"""
             <div style="
-                background: linear-gradient(115deg, #004F44 0%, #0071EF 100%);
+                background: linear-gradient(115deg, #008572 0%, #0071EF 100%);
                 border: 1px solid rgba(255, 255, 255, 0.20);
                 border-radius: 12px;
                 padding: 12px 14px;
@@ -118,13 +118,13 @@ def render_kpi_metrics_bar(selected_split: str = DEFAULT_SPLIT) -> str:
                 transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
             ">
                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
-                    <span style="font-size: 0.68rem; font-weight: 700; color: #FFFFFF; text-transform: uppercase; letter-spacing: 0.06em;">Engine Pipeline</span>
+                    <span style="font-size: 0.68rem; font-weight: 700; color: #FFFFFF; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45); text-transform: uppercase; letter-spacing: 0.06em;">Engine Pipeline</span>
                     <div style="width: 24px; height: 24px; border-radius: 8px; background: rgba(255, 255, 255, 0.22); color: #FFFFFF; display: flex; align-items: center; justify-content: center;">
                         {ICONS['cpu']}
                     </div>
                 </div>
                 <div style="font-size: 1.15rem; font-weight: 800; color: #FFFFFF; letter-spacing: -0.02em;">3 Models Active</div>
-                <div style="font-size: 0.72rem; color: #FFFFFF; margin-top: 1px;">Penultimate Pooling Ready</div>
+                <div style="font-size: 0.72rem; color: #FFFFFF; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45); margin-top: 1px;">Penultimate Pooling Ready</div>
             </div>
             """),
             unsafe_allow_html=True,
@@ -134,7 +134,7 @@ def render_kpi_metrics_bar(selected_split: str = DEFAULT_SPLIT) -> str:
         st.markdown(
             _clean_html(f"""
             <div class="kpi-split-card" style="
-                background: linear-gradient(115deg, #432A8D 0%, #E50B6A 100%);
+                background: linear-gradient(115deg, #7047EB 0%, #E50B6A 100%);
                 border: 1px solid rgba(255, 255, 255, 0.20);
                 border-radius: 12px;
                 padding: 12px 14px;
@@ -143,13 +143,13 @@ def render_kpi_metrics_bar(selected_split: str = DEFAULT_SPLIT) -> str:
                 position: relative;
             ">
                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
-                    <span style="font-size: 0.68rem; font-weight: 700; color: #FFFFFF; text-transform: uppercase; letter-spacing: 0.06em;">Skenario Riset</span>
+                    <span style="font-size: 0.68rem; font-weight: 700; color: #FFFFFF; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45); text-transform: uppercase; letter-spacing: 0.06em;">Skenario Riset</span>
                     <div style="width: 24px; height: 24px; border-radius: 8px; background: rgba(255, 255, 255, 0.22); color: #FFFFFF; display: flex; align-items: center; justify-content: center;">
                         {ICONS['database']}
                     </div>
                 </div>
                 <div style="font-size: 1.08rem; font-weight: 800; color: #FFFFFF; letter-spacing: -0.02em;">{safe_split_label} Split</div>
-                <div style="font-size: 0.72rem; color: #FFFFFF; margin-top: 1px; padding-right: 32px;">Train • Val • Test Stratified</div>
+                <div style="font-size: 0.72rem; color: #FFFFFF; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45); margin-top: 1px; padding-right: 32px;">Train • Val • Test Stratified</div>
             </div>
             """),
             unsafe_allow_html=True,
@@ -187,7 +187,7 @@ def render_kpi_metrics_bar(selected_split: str = DEFAULT_SPLIT) -> str:
         st.markdown(
             _clean_html(f"""
             <div style="
-                background: linear-gradient(115deg, #703600 0%, #EC002B 100%);
+                background: linear-gradient(115deg, #BC5A00 0%, #EC002B 100%);
                 border: 1px solid rgba(255, 255, 255, 0.20);
                 border-radius: 12px;
                 padding: 12px 14px;
@@ -195,13 +195,13 @@ def render_kpi_metrics_bar(selected_split: str = DEFAULT_SPLIT) -> str:
                 transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
             ">
                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
-                    <span style="font-size: 0.68rem; font-weight: 700; color: #FFFFFF; text-transform: uppercase; letter-spacing: 0.06em;">Kelas Mutu</span>
+                    <span style="font-size: 0.68rem; font-weight: 700; color: #FFFFFF; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45); text-transform: uppercase; letter-spacing: 0.06em;">Kelas Mutu</span>
                     <div style="width: 24px; height: 24px; border-radius: 8px; background: rgba(255, 255, 255, 0.22); color: #FFFFFF; display: flex; align-items: center; justify-content: center;">
                         {ICONS['target']}
                     </div>
                 </div>
                 <div style="font-size: 1.15rem; font-weight: 800; color: #FFFFFF; letter-spacing: -0.02em;">4 Kategori</div>
-                <div style="font-size: 0.72rem; color: #FFFFFF; margin-top: 1px;">Defect, Long, Pea, Prem</div>
+                <div style="font-size: 0.72rem; color: #FFFFFF; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45); margin-top: 1px;">Defect, Long, Pea, Prem</div>
             </div>
             """),
             unsafe_allow_html=True,
@@ -211,7 +211,7 @@ def render_kpi_metrics_bar(selected_split: str = DEFAULT_SPLIT) -> str:
         st.markdown(
             _clean_html(f"""
             <div style="
-                background: linear-gradient(115deg, #2E2087 0%, #7B55FF 100%);
+                background: linear-gradient(115deg, #4E36E2 0%, #7B55FF 100%);
                 border: 1px solid rgba(255, 255, 255, 0.20);
                 border-radius: 12px;
                 padding: 12px 14px;
@@ -219,13 +219,13 @@ def render_kpi_metrics_bar(selected_split: str = DEFAULT_SPLIT) -> str:
                 transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
             ">
                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
-                    <span style="font-size: 0.68rem; font-weight: 700; color: #FFFFFF; text-transform: uppercase; letter-spacing: 0.06em;">Protokol Uji</span>
+                    <span style="font-size: 0.68rem; font-weight: 700; color: #FFFFFF; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45); text-transform: uppercase; letter-spacing: 0.06em;">Protokol Uji</span>
                     <div style="width: 24px; height: 24px; border-radius: 8px; background: rgba(255, 255, 255, 0.22); color: #FFFFFF; display: flex; align-items: center; justify-content: center;">
                         {ICONS['zap']}
                     </div>
                 </div>
                 <div style="font-size: 1.15rem; font-weight: 800; color: #FFFFFF; letter-spacing: -0.02em;">DoD Strict</div>
-                <div style="font-size: 0.72rem; color: #FFFFFF; margin-top: 1px;">CWE-400 & CWE-79 Shield</div>
+                <div style="font-size: 0.72rem; color: #FFFFFF; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45); margin-top: 1px;">CWE-400 & CWE-79 Shield</div>
             </div>
             """),
             unsafe_allow_html=True,

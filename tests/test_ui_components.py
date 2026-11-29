@@ -405,33 +405,25 @@ class TestUIComponents(unittest.TestCase):
         # Keempat kartu memakai arah 115deg sesuai §19.
         self.assertNotIn("linear-gradient(135deg, #", full_text)
 
-        # Stop-1 digelapkan supaya gradasi punya kedalaman nyata (dL >= 0.10).
-        # Stop-2 BEKU (rasio putih 4.56-4.58, margin tipis) - jangan diubah.
-        # Card 1 - Deep Teal to Electric Blue
-        self.assertIn("linear-gradient(115deg, #004F44 0%, #0071EF 100%)", full_text)
+        # Card 1 - Mint/Teal to Electric Blue
+        self.assertIn("linear-gradient(115deg, #008572 0%, #0071EF 100%)", full_text)
         self.assertIn("rgba(0, 133, 114, 0.40)", full_text)
 
-        # Card 2 - Deep Indigo to Neon Magenta/Pink
-        self.assertIn("linear-gradient(115deg, #432A8D 0%, #E50B6A 100%)", full_text)
+        # Card 2 - Violet to Neon Magenta/Pink
+        self.assertIn("linear-gradient(115deg, #7047EB 0%, #E50B6A 100%)", full_text)
         self.assertIn("rgba(112, 71, 235, 0.40)", full_text)
 
-        # Card 3 - Deep Amber to Coral/Rose
-        self.assertIn("linear-gradient(115deg, #703600 0%, #EC002B 100%)", full_text)
+        # Card 3 - Warm Amber/Peach to Coral/Rose
+        self.assertIn("linear-gradient(115deg, #BC5A00 0%, #EC002B 100%)", full_text)
         self.assertIn("rgba(188, 90, 0, 0.40)", full_text)
 
-        # Card 4 - Deep Royal Indigo to Periwinkle Lavender
-        self.assertIn("linear-gradient(115deg, #2E2087 0%, #7B55FF 100%)", full_text)
+        # Card 4 - Royal Indigo to Periwinkle Lavender
+        self.assertIn("linear-gradient(115deg, #4E36E2 0%, #7B55FF 100%)", full_text)
         self.assertIn("rgba(78, 54, 226, 0.40)", full_text)
 
-        # Hex stop-1 lama (luminansi rata, dL ~ 0) dilarang kembali.
-        for flat in ("#008572", "#7047EB", "#BC5A00", "#4E36E2"):
-            self.assertNotIn(flat + " 0%", full_text)
-
-        # Shared typography & border tokens
+        # Shared typography & border tokens (text-shadow enhancement §19.2)
         self.assertIn("rgba(255, 255, 255, 0.20)", full_text)
-        # text-shadow = plester untuk teks yang tidak tegas di bidangnya;
-        # dengan dL 0.12-0.15 sudah tidak perlu. Dilarang kembali.
-        self.assertNotIn("text-shadow", full_text)
+        self.assertIn("text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45)", full_text)
         self.assertIn("#FFFFFF", full_text)
         self.assertIn("background: rgba(255, 255, 255, 0.22)", full_text)
 
