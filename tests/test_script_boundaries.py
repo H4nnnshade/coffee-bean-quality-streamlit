@@ -54,7 +54,14 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 # segment of a repo-relative path only. Everything else -- root modules and any
 # package directory, however deep -- is scanned, so new code is covered by
 # default instead of silently escaping the check.
-SKIP_DIRS = {"__pycache__", "tests", "scripts", "bench", ".venv", ".git", "pages"}
+#
+# `pages` is deliberately NOT here. Streamlit executes `pages/*.py` per
+# navigation inside the app process, so root-level multipage code IS runtime and
+# must be scanned; skipping it was a wrong-category entry, not a courtesy to
+# multipage. Allowing multipage only needs the directory to be permitted to
+# exist, not exempted from the import scan. Probe MUT-ROOT (pages/_probe.py with
+# `import scripts.bench_fanout`) was GREEN on aa56d05 for exactly this reason.
+SKIP_DIRS = {"__pycache__", "tests", "scripts", "bench", ".venv", ".git"}
 
 
 def _is_scanned(rel):
@@ -64,8 +71,8 @@ def _is_scanned(rel):
     itself: any-depth matching skipped `ui/pages/x.py`, `ui/bench/x.py` and
     `core/tests/x.py` because a runtime package happened to contain a directory
     named like a top-level skip entry (probe MUT-NESTED, green on 09d8e71).
-    Anchoring also keeps `pages/x.py` skipped for the right reason -- Streamlit
-    multipage lives at the repo root, never as a package name inside the app.
+    Root `pages/` is scanned too: Streamlit runs `pages/*.py` per navigation in
+    the app process, so exempting it would put executed code outside the check.
     """
     parts = rel.parts
     return bool(parts) and parts[0] not in SKIP_DIRS
@@ -371,7 +378,11 @@ class TestScriptBoundaries(unittest.TestCase):
             ("ui/pages/x.py", True),
             ("ui/bench/x.py", True),
             ("core/tests/x.py", True),
-            ("pages/x.py", False),
+            # True, not False: Streamlit executes pages/*.py per navigation, so
+            # this row is the second guard on MUT-ROOT. Do not "fix" it back to
+            # False -- that would re-hide executed code and make the walk the
+            # only thing standing between `pages/` and an unscanned runtime import.
+            ("pages/x.py", True),
             ("tests/x.py", False),
             ("scripts/x.py", False),
             ("bench/x.py", False),
