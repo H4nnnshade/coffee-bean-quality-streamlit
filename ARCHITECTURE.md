@@ -667,7 +667,10 @@ Hue terverifikasi: 171°, 212°, 255°, 334°, 29°, 349°, 248°, 253°.
 - **Grandfathered (tercatat, jangan diubah tanpa spec baru):** 4 stop kartu KPI `4.56:1`; chip `peaberry #2563EB` `4.75:1`. Keduanya PASS AA, di bawah lantai 4.8:1, dan menaikkannya menggeser hue referensi.
 - **Larangan `#64748B` (slate-500) di atas container `#F1F5F9`.** Terukur `4.34:1` → FAIL SC 1.4.3 (2 situs: pill `arch_pill` & pill arsitektur kartu komparasi). Bukan "worst-case teoretis" — bg dibaca langsung dari elemen yang sama. Di atas `#FFFFFF` `4.76:1`, `#F8FAFC` `4.55:1` PASS tapi margin rapuh. **Setiap container tint baru wajib diuji terhadap `#64748B` sebelum dipakai**; bila tint lebih gelap dari `#F8FAFC`, ganti teks ke `#475569` (`6.92:1` di `#F1F5F9`).
 - **Ambang per jenis objek:** teks normal `≥ 4.5:1` (SC 1.4.3); glyph ikon SVG, dot status, border aksen `≥ 3:1` (SC 1.4.11). Glyph `3.60:1` **bukan** blocker teks. Jangan mengunci ambang 4.5:1 pada objek grafis.
-- **Di luar cakupan WCAG teks:** `#CBD5E1` separator `•` (`1.35:1`) dan `#94A3B8` footer/app caption (`2.33:1`) — hairline dekoratif, tidak membawa informasi.
+- **Di luar cakupan WCAG teks:** `#CBD5E1` separator `•` (`1.35:1`) — hairline
+  dekoratif, tidak membawa informasi. **Pengecualian ini hanya untuk separator.**
+  `#94A3B8` `2.33:1` di atas `#F1F5F9` **tidak** exempt: teks instruksi/keterangan
+  wajib `#475569` (`6.92:1` di `#F1F5F9`); glyph ikon SVG `≥ 3:1` (SC 1.4.11).
 
 ### 19.4 Token Chip Kelas Prediksi (Blocker 1 `@banggapupa`)
 `CLASS_COLORS` vs `CLASS_LIGHT_BG` wajib lolos ≥ 4.5:1:

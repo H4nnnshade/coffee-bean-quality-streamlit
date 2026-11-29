@@ -249,8 +249,10 @@ def render_uploader() -> Optional[Image.Image]:
         from services.input_gate import validate_uploaded_file
         return validate_uploaded_file(uploaded_file)
     except Exception as exc:
+        # Pesan ke pengguna tetap & tidak membawa detail internal (CWE-209);
+        # detail lengkap hanya ke log server.
         logging.error(f"Image upload validation error: {exc}", exc_info=True)
-        st.error(str(exc))
+        st.error("Berkas tidak dapat diproses.")
         return None
 
 
@@ -1093,4 +1095,4 @@ def render_empty_state(split: str, on_retry_split: str) -> None:
 def render_error_state(error_message: str) -> None:
     """Render user-friendly error box without exposing internal stack trace (CWE-209)."""
     st.error(f"Terjadi kendala: {error_message}")
-    st.button("Muat Ulang Halaman", on_click=lambda: st.rerun())
+    st.button("Muat Ulang Halaman", on_click=lambda: st.rerun(), key="retry_reload")

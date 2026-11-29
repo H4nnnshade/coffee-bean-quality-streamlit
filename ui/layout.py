@@ -179,18 +179,24 @@ def setup_page_config() -> None:
     }
 
     /* Modern Dropzone Compact */
-    section[data-testid="stFileUploadDropzone"] {
+    section[data-testid="stFileUploaderDropzone"] {
         background-color: #FFFFFF !important;
-        border: 1.5px dashed #CBD5E1 !important;
+        border: 1px dashed #CBD5E1 !important;
         border-radius: 12px !important;
         padding: 18px 16px !important;
         transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
         box-shadow: 0 1px 3px rgba(15, 23, 42, 0.02) !important;
     }
-    section[data-testid="stFileUploadDropzone"]:hover {
+    section[data-testid="stFileUploaderDropzone"]:hover {
         border-color: #7047EB !important;
         background-color: #F8F7FF !important;
         box-shadow: 0 0 0 3px rgba(112, 71, 235, 0.10), 0 4px 12px rgba(112, 71, 235, 0.06) !important;
+    }
+    /* Glyph dropzone: Streamlit menaruh warna di span pembawa (emotion-cache),
+       jadi `fill: currentColor` pada svg mewarisi dari span itu. Target `svg`;
+       `section` telanjang sudah rgb(15,23,42) dan akan mengecat teks instruksi. */
+    section[data-testid="stFileUploaderDropzone"] svg {
+        color: #475569;
     }
 
     /* Image Preview Frame Polish */

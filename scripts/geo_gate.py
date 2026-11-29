@@ -194,6 +194,10 @@ PROBE_JS = r"""(() => {
     gaps: gaps,
     lastBot: lb === null ? null : +lb.toFixed(1),
     dzTop: dt === null ? null : +dt.toFixed(1),
+    // 20.13 aditif: tinggi dropzone. `dzTop` sudah ada, `dzH` tidak pernah ada --
+    // dan nilainya BUKAN satu angka: 132 di 320-768, 68 di 820-1440 (terukur).
+    // Medan ini diagnostik; bukan kondisi FAIL sampai baseline sembilan lebar dibekukan.
+    dzH: dz ? +rect(dz).height.toFixed(1) : null,
     gapToDz: (lb === null || dt === null) ? null : +(dt - lb).toFixed(1),
     hdrH: hdr ? +rect(hdr).height.toFixed(1) : null,
     hdrTop: hdr ? +rect(hdr).top.toFixed(1) : null,
@@ -389,8 +393,25 @@ def measure(cdp: CDP, url: str, width: int, wait: float) -> dict:
             pass
         time.sleep(0.5)
     time.sleep(wait)
-    raw = cdp.evaluate(PROBE_JS)
-    return json.loads(raw) if raw else (last or {})
+    # Penjaga settle 20.13: `dzH` berpindah 132 <-> 68 saat layout belum tenang
+    # (terukur di 1280 oleh probe lain: snapshot balapan melaporkan 132, nilai
+    # sebenarnya 68). Dua sampel berturut identik = stabil; kalau tidak pernah
+    # identik, laporkan UNSTABLE -- jangan laporkan angka. Baseline yang berisi
+    # satu angka palsu lebih buruk daripada medan yang tidak ada.
+    m = {}
+    samples = []
+    for _ in range(8):
+        raw = cdp.evaluate(PROBE_JS)
+        m = json.loads(raw) if raw else {}
+        samples.append(m.get("dzH"))
+        if len(samples) >= 2 and samples[-1] is not None and samples[-1] == samples[-2]:
+            break
+        time.sleep(0.25)
+    stable = (len(samples) >= 2 and samples[-1] is not None
+              and samples[-1] == samples[-2])
+    m["dzH_samples"] = samples[-4:]
+    m["dzH"] = samples[-1] if stable else "UNSTABLE"
+    return m if m else (last or {})
 
 
 # 20.11.10 / 6g: endpoint token 18 sebagai RGB. Dua ujung gradien 115deg
