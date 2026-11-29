@@ -25,7 +25,9 @@ from ui.components import (
     render_export_buttons,
     _set_split_from_button,
     CLASS_COLORS,
+    CLASS_CHIP_COLORS,
     CLASS_LIGHT_BG,
+    CLASS_MAP,
 )
 from core.schemas import ComparisonResult, PerModelResult
 from ui.layout import render_header
@@ -508,6 +510,42 @@ class TestRenderCompactProbabilityRows(unittest.TestCase):
         self.assertNotIn("150", rendered)
 
     @patch("streamlit.markdown")
+    def test_dict_payload_renders_nonzero_bars(self, mock_markdown):
+        """services/predictor.py sends Dict[str,float]; every bar must be visible."""
+        payload = {"defect": 0.05, "longberry": 0.10, "peaberry": 0.80, "premium": 0.05}
+        render_compact_probability_rows(payload)
+        rendered = mock_markdown.call_args[0][0]
+        # Track div juga memakai background-color:#F1F5F9, jadi hitung lebar bar
+        # (satu width per baris) alih-alih literal background-color.
+        widths = [float(w) for w in re.findall(r"width:([0-9.]+)%", rendered)]
+        self.assertEqual(len(widths), 4)
+        self.assertTrue(all(w > 0.0 for w in widths), f"bar nol lebar: {widths}")
+        for key in payload:
+            self.assertIn(CLASS_MAP[key], rendered)
+        self.assertNotIn("width:0.00%", rendered)
+
+    @patch("streamlit.markdown")
+    def test_dict_payload_widths_match_scores(self, mock_markdown):
+        """Dict shape must reproduce score->width mapping and descending order."""
+        payload = {"defect": 0.05, "longberry": 0.10, "peaberry": 0.80, "premium": 0.05}
+        render_compact_probability_rows(payload)
+        rendered = mock_markdown.call_args[0][0]
+        self.assertLess(rendered.index("Peaberry"), rendered.index("Defect"))
+        widths = [float(w) for w in re.findall(r"width:([0-9.]+)%", rendered)]
+        self.assertEqual(len(widths), 4)
+        self.assertAlmostEqual(sum(widths) / 100.0, sum(payload.values()), places=2)
+
+    @patch("ui.components.logging.warning")
+    @patch("streamlit.markdown")
+    def test_dict_payload_unknown_key_warns_loudly(self, mock_markdown, mock_warning):
+        """Unknown class key must log a warning, not degrade silently to 0%."""
+        render_compact_probability_rows({"exotic": 1.0})
+        self.assertTrue(mock_warning.called)
+        rendered = mock_markdown.call_args[0][0]
+        self.assertIn("#4E36E2", rendered)
+        self.assertIn("exotic", rendered)
+
+    @patch("streamlit.markdown")
     def test_label_key_absent_from_markup(self, mock_markdown):
         """label_key (raw label string) must not appear as HTML attr or class."""
         probs = [{"label": "peaberry", "display_name": "Peaberry", "score": 0.9}]
@@ -537,8 +575,8 @@ class TestClassChipContrast(unittest.TestCase):
         return (hi + 0.05) / (lo + 0.05)
 
     def test_all_class_chips_meet_wcag_aa(self):
-        """Setiap pasangan CLASS_COLORS vs CLASS_LIGHT_BG wajib >= 4.5:1."""
-        for key, fg in CLASS_COLORS.items():
+        """Setiap pasangan CLASS_CHIP_COLORS vs CLASS_LIGHT_BG wajib >= 4.5:1."""
+        for key, fg in CLASS_CHIP_COLORS.items():
             bg = CLASS_LIGHT_BG[key]
             with self.subTest(cls=key):
                 self.assertGreaterEqual(
@@ -548,13 +586,23 @@ class TestClassChipContrast(unittest.TestCase):
 
     def test_class_chip_tokens_are_locked(self):
         """Token §19.4 dikunci: regresi ke hex kontras-rendah harus gagal."""
-        self.assertEqual(CLASS_COLORS["defect"], "#BE123C")
-        self.assertEqual(CLASS_COLORS["longberry"], "#B45309")
-        self.assertEqual(CLASS_COLORS["premium"], "#047857")
-        self.assertEqual(CLASS_COLORS["peaberry"], "#2563EB")
-        # Hex lama yang gagal AA tidak boleh kembali.
+        self.assertEqual(CLASS_CHIP_COLORS["defect"], "#BE123C")
+        self.assertEqual(CLASS_CHIP_COLORS["longberry"], "#B45309")
+        self.assertEqual(CLASS_CHIP_COLORS["premium"], "#047857")
+        self.assertEqual(CLASS_CHIP_COLORS["peaberry"], "#2563EB")
+        # Hex lama yang gagal AA tidak boleh kembali sebagai warna teks chip.
         for stale in ("#E11D48", "#D97706", "#059669"):
-            self.assertNotIn(stale, CLASS_COLORS.values())
+            self.assertNotIn(stale, CLASS_CHIP_COLORS.values())
+
+    def test_class_bar_fill_tokens_are_locked(self):
+        """Bar fill dipisah dari chip: hue-600 cerah dikunci (permintaan user)."""
+        self.assertEqual(CLASS_COLORS["defect"], "#DC2626")
+        self.assertEqual(CLASS_COLORS["longberry"], "#D97706")
+        self.assertEqual(CLASS_COLORS["premium"], "#059669")
+        self.assertEqual(CLASS_COLORS["peaberry"], "#2563EB")
+        # Token chip 700 tidak boleh merembes ke fill bar.
+        for chip_only in ("#BE123C", "#B45309", "#047857"):
+            self.assertNotIn(chip_only, CLASS_COLORS.values())
 
 
 
@@ -564,14 +612,17 @@ class TestNoStaleHexTextColor(unittest.TestCase):
 
     SOURCE = pathlib.Path(__file__).resolve().parents[1] / "ui" / "components.py"
 
-    # Deklarasi non-text (ambang SC 1.4.11 = 3:1) dibuang sebelum pemeriksaan.
-    _NON_TEXT = re.compile(r"(?:border[a-z-]*|background|box-shadow|fill|stroke)\s*:\s*[^;\"\']*")
+    # Hanya deklarasi `color:` (warna teks) yang diperiksa. Deklarasi non-text
+    # (ambang SC 1.4.11 = 3:1) dan literal dict token bukan warna teks: bar fill
+    # `CLASS_COLORS` memang memakai hue-600 cerah, jadi keduanya harus dibuang
+    # sebelum assert — `assertNotIn` polos pada seluruh sumber = false positive.
+    _TEXT_COLOR_DECL = re.compile(r"(?<![-\w])color\s*:\s*([^;\"\']*)")
 
     def _text_only(self, src: str) -> str:
-        return self._NON_TEXT.sub("", src)
+        return " ".join(self._TEXT_COLOR_DECL.findall(src))
 
     def test_no_stale_hex_as_text_color(self):
-        """Nol sisa #E11D48 / #059669 / #DC2626 / #D97706 sebagai warna teks."""
+        """Nol sisa #E11D48 / #059669 / #DC2626 / #D97706 sebagai `color:` teks."""
         text_only = self._text_only(self.SOURCE.read_text(encoding="utf-8"))
         for stale in ("#E11D48", "#059669", "#DC2626", "#D97706"):
             self.assertNotIn(stale, text_only, f"{stale} masih dipakai sebagai warna teks")
@@ -582,6 +633,9 @@ class TestNoStaleHexTextColor(unittest.TestCase):
         self.assertIn("#059669", poisoned)
         allowed = self._text_only('<div style="border-left: 4px solid #059669; background:#ECFDF5;"></div>')
         self.assertNotIn("#059669", allowed)
+        # background-color / border-color tidak boleh terbaca sebagai warna teks.
+        bg_only = self._text_only('<div style="background-color:#059669;"></div>')
+        self.assertNotIn("#059669", bg_only)
 
 
 class TestSlate500OnSlate100Pill(unittest.TestCase):

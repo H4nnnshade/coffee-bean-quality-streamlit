@@ -16,6 +16,8 @@ try:
         ALLOWED_EXTENSIONS,
         ALLOWED_SPLITS,
         CLASS_COLORS,
+        CLASS_CHIP_COLORS,
+        CLASS_MAP,
         DEFAULT_SPLIT,
         MAX_FILE_SIZE_MB,
         MAX_IMAGE_PIXELS,
@@ -35,10 +37,22 @@ except ImportError:
     MAX_FILE_SIZE_MB = 10
     MAX_IMAGE_PIXELS = 4096 * 4096
     CLASS_COLORS = {
+        "defect": "#DC2626",
+        "longberry": "#D97706",
+        "peaberry": "#2563EB",
+        "premium": "#059669",
+    }
+    CLASS_CHIP_COLORS = {
         "defect": "#BE123C",
         "longberry": "#B45309",
         "peaberry": "#2563EB",
         "premium": "#047857",
+    }
+    CLASS_MAP = {
+        "defect": "Defect",
+        "longberry": "Longberry",
+        "peaberry": "Peaberry",
+        "premium": "Premium",
     }
     ModelInferenceOutput = Any  # type: ignore
 
@@ -501,7 +515,31 @@ def render_compact_probability_rows(probabilities: list) -> None:
     full-width Altair endpoint-label chart used by single-model analysis.
     """
     rows = []
-    for item in probabilities or []:
+    payload = probabilities or []
+
+    # `services/predictor.py` serialises ModelInferenceOutput.probabilities as
+    # ``Dict[str, float]`` ({"premium": 0.93, ...}); single-model analysis sends
+    # ``List[ClassProbability]``. Iterating the mapping raw yields bare string keys,
+    # so every row rendered an empty label and a 0.00% bar. Normalise it here.
+    if isinstance(payload, dict):
+        unknown = [str(k) for k in payload if str(k).strip().lower() not in CLASS_MAP]
+        if unknown:
+            logging.warning(
+                "render_compact_probability_rows: unknown class key(s) %s; expected one of %s",
+                unknown, list(CLASS_MAP),
+            )
+        items = [
+            {
+                "label": str(key),
+                "display_name": CLASS_MAP.get(str(key).strip().lower(), str(key)),
+                "score": value,
+            }
+            for key, value in payload.items()
+        ]
+    else:
+        items = list(payload)
+
+    for item in items:
         if isinstance(item, dict):
             label = item.get("label", "")
             disp = item.get("display_name") or label or ""
@@ -557,7 +595,7 @@ def render_prediction_badge(display_name: str, confidence: float, class_key: str
     """Render prominent prediction card with XSS sanitization (CWE-79) in modern compact luxury product design."""
     safe_name = html.escape(str(display_name))
     clean_key = class_key.lower()
-    color = CLASS_COLORS.get(clean_key, "#2563EB")
+    color = CLASS_CHIP_COLORS.get(clean_key, "#2563EB")
     bg_color = CLASS_LIGHT_BG.get(clean_key, "#F8FAFC")
     border_color = CLASS_LIGHT_BORDER.get(clean_key, "#E2E8F0")
     desc = CLASS_DESCRIPTIONS.get(clean_key, "Klasifikasi hasil evaluasi inferensi CNN-SVM")
