@@ -545,6 +545,28 @@ class TestRenderCompactProbabilityRows(unittest.TestCase):
         self.assertIn("#4E36E2", rendered)
         self.assertIn("exotic", rendered)
 
+    @patch("ui.components.logging.warning")
+    @patch("streamlit.markdown")
+    def test_invalid_list_items_warn_once_and_fallback(self, mock_markdown, mock_warning):
+        """List of raw floats/strings must warn ONCE with count and render fallback labels."""
+        payload = [0.9, "defect"]
+        render_compact_probability_rows(payload)
+
+        # Satu call warning per batch render
+        self.assertEqual(mock_warning.call_count, 1)
+        args = mock_warning.call_args[0]
+        warn_msg = (args[0] % tuple(args[1:])) if len(args) > 1 else args[0]
+        self.assertIn("2 invalid item(s)", warn_msg)
+        self.assertIn("float", warn_msg)
+        self.assertIn("str", warn_msg)
+
+        rendered = mock_markdown.call_args[0][0]
+        # Label fallback Kelas 1 dan CLASS_MAP['defect'] -> Defect
+        self.assertIn("Kelas 1", rendered)
+        self.assertIn("Defect", rendered)
+        # Bar float 0.9 harus rendered width 90.00%
+        self.assertIn("width:90.00%", rendered)
+
     @patch("streamlit.markdown")
     def test_label_key_absent_from_markup(self, mock_markdown):
         """label_key (raw label string) must not appear as HTML attr or class."""
@@ -612,11 +634,13 @@ class TestNoStaleHexTextColor(unittest.TestCase):
 
     SOURCE = pathlib.Path(__file__).resolve().parents[1] / "ui" / "components.py"
 
-    # Hanya deklarasi `color:` (warna teks) yang diperiksa. Deklarasi non-text
-    # (ambang SC 1.4.11 = 3:1) dan literal dict token bukan warna teks: bar fill
-    # `CLASS_COLORS` memang memakai hue-600 cerah, jadi keduanya harus dibuang
-    # sebelum assert — `assertNotIn` polos pada seluruh sumber = false positive.
-    _TEXT_COLOR_DECL = re.compile(r"(?<![-\w])color\s*:\s*([^;\"\']*)")
+    # Hanya deklarasi `color:` atau `(webkit-)?text-fill-color:` yang diperiksa.
+    # Deklarasi non-text (background-color, border-color, fill, stroke) dan literal
+    # dict token dibuang sebelum assert.
+    _TEXT_COLOR_DECL = re.compile(
+        r"(?<![-\w])(?:color|(?:-[a-z]+-)?text-fill-color)\s*:\s*([^;\"']*)",
+        re.IGNORECASE,
+    )
 
     def _text_only(self, src: str) -> str:
         return " ".join(self._TEXT_COLOR_DECL.findall(src))
@@ -631,11 +655,23 @@ class TestNoStaleHexTextColor(unittest.TestCase):
         """Injeksi palsu `color: #059669` wajib tertangkap; non-text wajib lolos."""
         poisoned = self._text_only('<div style="font-size:0.66rem;color: #059669;">x</div>')
         self.assertIn("#059669", poisoned)
+
+        # Case-insensitivity & webkit text fill variants MUST be caught.
+        upper_poisoned = self._text_only('<div style="font-size:0.66rem;COLOR: #059669;">x</div>')
+        self.assertIn("#059669", upper_poisoned)
+
+        webkit_poisoned = self._text_only('<div style="-webkit-text-fill-color: #059669;">x</div>')
+        self.assertIn("#059669", webkit_poisoned)
+
         allowed = self._text_only('<div style="border-left: 4px solid #059669; background:#ECFDF5;"></div>')
         self.assertNotIn("#059669", allowed)
-        # background-color / border-color tidak boleh terbaca sebagai warna teks.
+
+        # background-color / border-color / webkit-background-clip tidak boleh terbaca sebagai warna teks.
         bg_only = self._text_only('<div style="background-color:#059669;"></div>')
         self.assertNotIn("#059669", bg_only)
+
+        clip_only = self._text_only('<div style="-webkit-background-clip:#059669;"></div>')
+        self.assertNotIn("#059669", clip_only)
 
 
 class TestSlate500OnSlate100Pill(unittest.TestCase):

@@ -539,15 +539,21 @@ def render_compact_probability_rows(probabilities: list) -> None:
     else:
         items = list(payload)
 
-    for item in items:
+    invalid_items = []
+    for idx, item in enumerate(items):
         if isinstance(item, dict):
             label = item.get("label", "")
             disp = item.get("display_name") or label or ""
             raw_score = item.get("score", 0.0)
-        else:
+        elif hasattr(item, "label") and hasattr(item, "score"):
             label = getattr(item, "label", "")
             disp = getattr(item, "display_name", None) or label or ""
             raw_score = getattr(item, "score", 0.0)
+        else:
+            invalid_items.append((idx, type(item).__name__))
+            label = str(item) if isinstance(item, str) else ""
+            disp = CLASS_MAP.get(str(label).strip().lower(), f"Kelas {idx + 1}")
+            raw_score = float(item) if isinstance(item, (int, float)) else 0.0
 
         try:
             score = float(raw_score)
@@ -563,6 +569,13 @@ def render_compact_probability_rows(probabilities: list) -> None:
             "width": weight * 100,
             "color": color,
         })
+
+    if invalid_items:
+        details = ", ".join(f"index {i} ({t})" for i, t in invalid_items)
+        logging.warning(
+            "render_compact_probability_rows: %d invalid item(s) found [%s]; expected dict or ClassProbability",
+            len(invalid_items), details,
+        )
 
     if not rows:
         st.caption("Distribusi probabilitas belum tersedia.")

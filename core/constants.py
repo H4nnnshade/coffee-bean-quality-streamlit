@@ -33,6 +33,7 @@ CLASS_MAP: Dict[str, str] = {
 # Brand and UI Palette (High contrast & semantic)
 CLASS_COLORS: Dict[str, str] = {
     "defect": "#DC2626",     # Red-600 (Bar fill)
+    # SC 1.4.11 exemption: #D97706 vs #F1F5F9 (2.91:1) allowed because class identity is redundantly displayed in adjacent text label
     "longberry": "#D97706",  # Amber-600 (Bar fill)
     "peaberry": "#2563EB",   # Blue-600
     "premium": "#059669",    # Emerald-600 (Bar fill)
