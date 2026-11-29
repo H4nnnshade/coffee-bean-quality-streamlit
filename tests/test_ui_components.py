@@ -405,32 +405,34 @@ class TestUIComponents(unittest.TestCase):
         # Keempat kartu memakai arah 115deg sesuai §19.
         self.assertNotIn("linear-gradient(135deg, #", full_text)
 
-        # Card 1 - Mint/Teal to Electric Blue
-        self.assertIn("linear-gradient(115deg, #008572 0%, #0071EF 100%)", full_text)
-        self.assertIn("rgba(0, 133, 114, 0.40)", full_text)
+        # §19.6: fill pastel per-hue, arah & stop2 beku.
+        self.assertIn("linear-gradient(115deg, #CFF9F0 0%, #A8EFE0 100%)", full_text)
+        self.assertIn("linear-gradient(115deg, #EDE4FF 0%, #D3BFFF 100%)", full_text)
+        self.assertIn("linear-gradient(115deg, #FFEBD6 0%, #FFD3A8 100%)", full_text)
+        self.assertIn("linear-gradient(115deg, #E4E1FF 0%, #C9C2FF 100%)", full_text)
 
-        # Card 2 - Violet to Neon Magenta/Pink
-        self.assertIn("linear-gradient(115deg, #7047EB 0%, #E50B6A 100%)", full_text)
-        self.assertIn("rgba(112, 71, 235, 0.40)", full_text)
+        # Chrome non-alpha: border solid (putih-alpha 1.02 tak terlihat di pastel).
+        self.assertIn("border: 1px solid #94A3B8", full_text)
 
-        # Card 3 - Warm Amber/Peach to Coral/Rose
-        self.assertIn("linear-gradient(115deg, #BC5A00 0%, #EC002B 100%)", full_text)
-        self.assertIn("rgba(188, 90, 0, 0.40)", full_text)
+        # Chip bg gelap alpha 0.22: alpha <=0.20 gagal house threshold 1.5.
+        self.assertIn("background: rgba(15, 23, 42, 0.22)", full_text)
 
-        # Card 4 - Royal Indigo to Periwinkle Lavender
-        self.assertIn("linear-gradient(115deg, #4E36E2 0%, #7B55FF 100%)", full_text)
-        self.assertIn("rgba(78, 54, 226, 0.40)", full_text)
+        # Ink #0F172A wajib: putih di pastel cuma 1.09-1.66:1.
+        # Count lock: satu saja diturunkan ke rgba(...,0.88) tanpa ini lolos.
+        self.assertEqual(full_text.count("color: #0F172A"), 16)
+        self.assertNotIn("color: #FFFFFF", full_text)
+        # Anti-alpha-ink: pakai bentuk ber-separator supaya "background-color:
+        # rgba(15, 23, 42, ...)" tidak jadi false-fail.
+        self.assertNotIn("; color: rgba(15, 23, 42", full_text)
+        self.assertNotIn(" color: rgba(15, 23, 42", full_text)
 
-        # Shared typography & border tokens (text-shadow enhancement §19.2)
-        self.assertIn("rgba(255, 255, 255, 0.20)", full_text)
-        self.assertIn("text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45)", full_text)
-        self.assertIn("#FFFFFF", full_text)
-        self.assertIn("background: rgba(255, 255, 255, 0.22)", full_text)
+        # Halo & plester dilarang: glow dibuang total, text-shadow mati.
+        self.assertNotIn("box-shadow", full_text)
+        self.assertNotIn("text-shadow", full_text)
 
-        # §19.1 poin 4: label/subtitle WAJIB solid #FFFFFF, bukan alpha.
-        # Tanpa assertNotIn ini, regresi ke rgba(0.88/0.90) lolos diam-diam.
-        self.assertNotIn("rgba(255, 255, 255, 0.88)", full_text)
-        self.assertNotIn("rgba(255, 255, 255, 0.90)", full_text)
+        # Palet gelap lama (dL<0.10, bidang rata) tidak boleh kembali.
+        for dark in ("#008572", "#7047EB", "#BC5A00", "#4E36E2"):
+            self.assertNotIn(dark, full_text)
 
 
 class TestRenderComparisonCard(unittest.TestCase):
