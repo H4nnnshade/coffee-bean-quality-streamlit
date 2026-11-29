@@ -61,6 +61,26 @@ TARGET_PREFIX = TARGET_ROOT + "."
 
 PROBE_APP = REPO_ROOT / "scripts" / "rss_probe_app.py"
 
+# Tooth 3 cross-checks disk against the spec paragraph. Scoped to the paragraph
+# on purpose: `geo_gate.py` is named nine times across ARCHITECTURE.md, so a
+# whole-file scan would not tell us whether *this* bound enumerates the dir.
+DOC_PATH = REPO_ROOT / "ARCHITECTURE.md"
+SCRIPTS_DIR = REPO_ROOT / TARGET_ROOT
+SECTION_START = "**Batas alat ukur"
+SECTION_END = "### 20.12"
+SCRIPT_REF = re.compile(r"scripts/([a-z0-9_]+)\.py")
+
+
+def _doc_section(text, start_marker, end_marker):
+    """Text between two markers, or None if either is missing."""
+    start = text.find(start_marker)
+    if start < 0:
+        return None
+    end = text.find(end_marker, start + len(start_marker))
+    if end < 0:
+        return None
+    return text[start:end]
+
 _DYNAMIC_IMPORTERS = {"__import__", "import_module"}
 _IMPORT_CALL_RE = re.compile(
     r"^\s*(?:from\s+%s\b|import\s+%s\b)" % (TARGET_ROOT, TARGET_ROOT)
@@ -318,6 +338,48 @@ class TestScriptBoundaries(unittest.TestCase):
             "PROBE_",
             stderr,
             "expected a PROBE_ env name in stderr, got: %r" % stderr[-400:],
+        )
+
+
+    def test_scripts_dir_matches_documented_inventory(self):
+        """Tooth 3: disk and doc must name the same set of scripts.
+
+        The recurring defect here is not a broken tool -- it is a tool that
+        exists on disk while the document does not know it exists (601 lines
+        landed in b8ceb47 with no spec line). This is a cross-check against
+        ARCHITECTURE.md itself, not an allowlist in Python: the only way to go
+        green is to write the spec line, which is what the reader needs anyway.
+        """
+        self.assertTrue(DOC_PATH.is_file(), "spec doc missing: %s" % DOC_PATH)
+        section = _doc_section(
+            DOC_PATH.read_text(encoding="utf-8"),
+            SECTION_START,
+            SECTION_END,
+        )
+        self.assertIsNotNone(
+            section,
+            "cannot locate %r .. %r in ARCHITECTURE.md; the bound paragraph "
+            "was renamed or moved, so this tooth is blind" % (SECTION_START, SECTION_END),
+        )
+
+        documented = {name + ".py" for name in SCRIPT_REF.findall(section)}
+        on_disk = {path.name for path in SCRIPTS_DIR.glob("*.py")}
+
+        undocumented = sorted(on_disk - documented)
+        self.assertEqual(
+            undocumented,
+            [],
+            "scripts/%s is on disk but not named in ARCHITECTURE.md 20.11.14 "
+            "'Batas alat ukur'; add a spec line (what it is, who runs it, and "
+            "whether it is an entrypoint) before landing tooling" % (undocumented,),
+        )
+
+        stale = sorted(documented - on_disk)
+        self.assertEqual(
+            stale,
+            [],
+            "ARCHITECTURE.md 20.11.14 names scripts/%s but the file does not "
+            "exist; drop the stale reference or restore the file" % (stale,),
         )
 
 
