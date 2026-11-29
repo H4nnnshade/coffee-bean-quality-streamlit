@@ -57,7 +57,7 @@ def setup_page_config() -> None:
         --border-medium: #CBD5E1;
         --text-primary: #0F172A;
         --text-secondary: #475569;
-        --text-tertiary: #94A3B8;
+        --text-tertiary: #475569;
         --brand-violet: #4E36E2;
         --brand-violet-dark: #3730A3;
         --brand-magenta: #F53689;
@@ -470,7 +470,7 @@ def render_footer() -> None:
             <span style="color: #CBD5E1;">•</span>
             <span style="font-weight: 500; color: #64748B;">Multi-Backbone Transfer Learning Engine</span>
         </div>
-        <span style="font-size: 0.72rem; color: #94A3B8; font-family: 'JetBrains Mono', monospace;">
+        <span style="font-size: 0.72rem; color: #475569; font-family: 'JetBrains Mono', monospace;">
             PyTorch 2.0 • Scikit-Learn • Streamlit • Altair Graphics • Zero Memory Leak
         </span>
     </div>
