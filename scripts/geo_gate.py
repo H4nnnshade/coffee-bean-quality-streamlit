@@ -198,6 +198,14 @@ PROBE_JS = r"""(() => {
     // dan nilainya BUKAN satu angka: 132 di 320-768, 68 di 820-1440 (terukur).
     // Medan ini diagnostik; bukan kondisi FAIL sampai baseline sembilan lebar dibekukan.
     dzH: dz ? +rect(dz).height.toFixed(1) : null,
+    // Kanari B (tripwire T): glyph mewarisi warna lewat `fill: currentColor` dari
+    // `color` svg. Kalau Streamlit memindahkan warna ke atribut literal pada
+    // `path`, rule kita jadi no-op TANPA suite merah -- `pathFill` berubah dari
+    // "none" adalah satu-satunya gejala yang muncul lebih dulu.
+    pathFill: (() => { const p = dz ? dz.querySelector('svg path') : null;
+      return p ? getComputedStyle(p).fill : null; })(),
+    svgFill: (() => { const s = dz ? dz.querySelector('svg') : null;
+      return s ? getComputedStyle(s).fill : null; })(),
     gapToDz: (lb === null || dt === null) ? null : +(dt - lb).toFixed(1),
     hdrH: hdr ? +rect(hdr).height.toFixed(1) : null,
     hdrTop: hdr ? +rect(hdr).top.toFixed(1) : null,
@@ -785,14 +793,16 @@ def main() -> int:
         proc.kill()
 
     print(f"{'w':>5} {'hdrH':>6} {'dzH':>6} {'gapToDz':>8} {'limit':>6} {'cards':>6} "
-          f"{'rowGap':>7} {'heights':>22} {'sw/cw':>11}  verdict")
+          f"{'rowGap':>7} {'heights':>22} {'sw/cw':>11} {'pFill':>6} {'sFill':>17}  verdict")
     for w, m, ok, _why in rows:
         heights = ",".join(str(x) for x in m.get("h", []))
         print(f"{w:>5} {str(m.get('hdrH')):>6} {str(m.get('dzH')):>6} "
               f"{str(m.get('gapToDz')):>8} "
               f"{THRESHOLDS[w]:>6} {str(m.get('cards')):>6} "
               f"{str(m.get('rowGap')):>7} {heights:>22} "
-              f"{str(m.get('sw'))+'/'+str(m.get('cw')):>11}  {'PASS' if ok else 'FAIL'}")
+              f"{str(m.get('sw'))+'/'+str(m.get('cw')):>11} "
+              f"{str(m.get('pathFill')):>6} {str(m.get('svgFill')):>17}  "
+              f"{'PASS' if ok else 'FAIL'}")
 
     if failures:
         print("\nBREACH:")
