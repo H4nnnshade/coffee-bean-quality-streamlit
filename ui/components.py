@@ -1045,12 +1045,12 @@ def render_architecture_specs_tab() -> None:
 
     with col_spec2:
         st.markdown(
-            """
+            f"""
             #### 3. Support Vector Machine (SVM) Pipeline
             - **Kernel**: Radial Basis Function (RBF) non-linear.
             - **Strategi Multi-Kelas**: One-vs-Rest (OvR).
             - **Preprocessing**: `StandardScaler` terintegrasi di dalam scikit-learn pipeline untuk normalisasi zero-mean unit-variance.
-            - **Skor Relatif**: Normalisasi eksponensial stabil (*Numerically Stable Softmax*) atas jarak margin `decision_function` — bentuk skala, bukan bentuk terkalibrasi:
+            - **Dasar Penilaian**: {RELATIVE_SCORE_NOTE.rstrip(".")}:
             """
         )
         st.latex(r"\sigma(z)_i = \frac{e^{z_i - \max(z)}}{\sum_{j=1}^K e^{z_j - \max(z)}}")

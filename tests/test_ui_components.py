@@ -28,6 +28,7 @@ from ui.components import (
     CLASS_CHIP_COLORS,
     CLASS_LIGHT_BG,
     CLASS_MAP,
+    RELATIVE_SCORE_NOTE,
 )
 from core.schemas import ComparisonResult, PerModelResult
 from ui.layout import render_header
@@ -1195,6 +1196,61 @@ class TestNoImportantChromeOverride(unittest.TestCase):
             self.assertEqual(self._scan(static_important)[2], [],
                              f"{safe_pos} sah (20.9 poin 5)")
 
+
+class TestRelativeScoreNoteWiring(unittest.TestCase):
+    """Siklus A: the honest-wording note is one constant used by every surface.
+
+    Without these guards, deleting `st.caption(RELATIVE_SCORE_NOTE)` from either
+    chart path leaves the suite green while one of the two render paths silently
+    loses its explanation.
+    """
+
+    def setUp(self):
+        self.probs = [
+            {"label": "defect", "display_name": "Defect", "score": 0.05},
+            {"label": "longberry", "display_name": "Longberry", "score": 0.10},
+            {"label": "peaberry", "display_name": "Peaberry", "score": 0.80},
+            {"label": "premium", "display_name": "Premium", "score": 0.05},
+        ]
+
+    def test_note_free_of_banned_words(self):
+        """The constant itself must not reintroduce the words the gate bans."""
+        lowered = RELATIVE_SCORE_NOTE.lower()
+        for banned in ("probabilitas", "confidence", "keyakinan", "peluang"):
+            self.assertNotIn(banned, lowered)
+
+    @patch("streamlit.caption")
+    @patch("streamlit.altair_chart")
+    def test_probability_chart_captions_note(self, mock_chart, mock_caption):
+        """render_probability_chart must caption RELATIVE_SCORE_NOTE."""
+        render_probability_chart(self.probs)
+        captions = [c.args[0] for c in mock_caption.call_args_list if c.args]
+        self.assertIn(RELATIVE_SCORE_NOTE, captions)
+
+    @patch("streamlit.caption")
+    @patch("streamlit.markdown")
+    def test_compact_rows_captions_note_on_nonempty(self, mock_markdown, mock_caption):
+        """Non-empty compact rows must caption RELATIVE_SCORE_NOTE."""
+        render_compact_probability_rows(self.probs)
+        captions = [c.args[0] for c in mock_caption.call_args_list if c.args]
+        self.assertIn(RELATIVE_SCORE_NOTE, captions)
+
+    @patch("streamlit.caption")
+    @patch("streamlit.markdown")
+    def test_compact_rows_empty_uses_empty_state_caption(self, mock_markdown, mock_caption):
+        """Empty payload early-returns with its own caption, NOT the note."""
+        render_compact_probability_rows([])
+        captions = [c.args[0] for c in mock_caption.call_args_list if c.args]
+        self.assertNotIn(RELATIVE_SCORE_NOTE, captions)
+        self.assertIn("Skor relatif belum tersedia.", captions)
+
+    def test_methodology_bullet_has_no_second_copy(self):
+        """Guard against a future hardcoded second copy of the wording."""
+        import inspect
+        import ui.components as components
+        source = inspect.getsource(components.render_architecture_specs_tab)
+        self.assertNotIn("Normalisasi eksponensial stabil", source)
+        self.assertIn("RELATIVE_SCORE_NOTE", source)
 
 if __name__ == "__main__":
     unittest.main()
