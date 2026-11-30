@@ -1876,3 +1876,27 @@ Jarak kartu `16 → 0` adalah penyakit asli §20.2 poin 1 yang memicu seluruh si
 - [x] **6j kompositing (§20.11.13) — MENDARAT di commit ini:** gigi wajib, semuanya dengan `739.3 / 801.9 / 62.7` dan `h 104x4` diam: `BASE` PASS sembilan lebar; daun `DoD Strict` `opacity = 0.02` -> FAIL `lapisan cat di rantai: div:opacity=0.02`; `opacity = 0.999` -> FAIL; bentuk numerik dibuktikan gigi `opacity: ''` dan `opacity: 1.0` (string compare false-fail, `parseFloat` bersih); `visibility = hidden` -> FAIL `div:visibility=hidden`; `opacity` di pembungkus dan di kartu -> FAIL lewat 6g (`kontras` + `muka kartu bukan token 18`); `display: none` -> FAIL lewat kontras daun terlemah (`1.131`), **bukan** jalur `titik latar di luar kanvas`; restore -> PASS.
 - [x] **6k klip & kompositing lanjutan (§20.11.14) — MENDARAT di commit ini:** gigi wajib, semuanya dengan `739.3 / 801.9 / 62.7` dan `h 104x4` diam: `BASE` PASS sembilan lebar; daun `DoD Strict` `clip-path: inset(50%)` -> FAIL `lapisan cat di rantai: div:clip-path=inset(50%)`; `backdrop-filter: blur(20px)` di daun -> FAIL `div:backdrop=blur(20px)`; `mask-image` di daun -> FAIL `div:mask=...`; `clip-path` di pembungkus daun -> FAIL lewat 6g (`kontras 1.046` + `muka kartu bukan token 18`), `corners_same=False`, membuktikan rantai 6k tidak bocor ke kartu; bentuk numerik 6j dibuktikan gigi `opacity: ''` dan `opacity: 1.0` -> PASS (string compare false-fail, `parseFloat` bersih); restore -> PASS. `display:none` tetap merah lewat kontras (`1.131`), bukan jalur `titik latar di luar kanvas`.
 - [ ] `BARE` tidak ada di suite mana pun.
+
+## 21. Footer Near-Black Surface (`ui/layout.py::render_footer`) — 2026-11-30
+
+**Permintaan user:** footer hitam, teks putih.
+
+**Token (satu-satunya sumber):**
+- Permukaan: `#0B0F19` (near-black, bukan `#000000` — mencegah banding di layar OLED dan menjaga hue navy yang sama dengan header gelap).
+- Tinta primer: `#FFFFFF` = **19.15:1** di atas `#0B0F19`.
+- Tinta sekunder: `#CBD5E1` = **12.90:1** di atas `#0B0F19`.
+- Garis pemisah: `border-top: 1px solid rgba(148, 163, 184, 0.28)` pada wrapper — bukan elemen `<hr>`.
+
+**Geometri:** full-bleed via `margin-left/right: calc(50% - 50vw)`. Tanpa ini wrapper hanya selebar `.block-container` (max 1320px) dan muncul sebagai kotak gelap mengambang di dalam padding Streamlit. Padding internal `18px clamp(12px,4vw,24px) 14px`, jadi tepi teks tetap punya napas di 390px.
+
+**Larangan (bukan preferensi):**
+1. `st.markdown("---")` di dalam `render_footer` **dilarang**. Streamlit merender `<hr>` sebagai elemen container terpisah, jadi negatif-margin pada wrapper tidak menutupinya — pita abu-abu akan melintang di luar band hitam. Pemisah wajib `border-top` pada wrapper.
+2. Tinta `#64748B` (slate-500), `#0F172A` (slate-900), `#475569` (slate-600), `#94A3B8` (slate-400) **dilarang** di dalam markup footer. Keempatnya didefinisikan untuk permukaan terang; di atas `#0B0F19` rasio jatuh di bawah AA (`#64748B` = 3.85:1, `#0F172A` = 1.02:1). `#94A3B8` juga masuk daftar `STALE_HEX` repo (`tests/test_dropzone_a11y_tripwires.py`) — memakainya sebagai `color:` memerahkan tripwire global.
+
+**Guard:** `tests/test_footer_contrast.py` (8 test). Mengunci: satu blok `st.markdown` saja, `background: #0B0F19` + dua negatif-margin hadir tepat satu kali, `border-top` hadir, nol `st.markdown("---")` di badan fungsi (dibaca dari source, bukan dari output mock), nol tinta terlarang, dan rasio kontras **dihitung** (fungsi `ratio()` lokal) bukan diasumsikan. Gigi: `#64748B` dan `#0F172A` wajib terbukti `< 4.5:1` di atas `#0B0F19`, supaya daftar larangan tidak jadi hiasan.
+
+**Bukti eksekusi (bukan klaim):**
+- `.venv/bin/python -m pytest -q` -> `155 passed, 5 skipped`.
+- `.venv/bin/python -m compileall -q ui/layout.py` -> `exit 0`; `git diff --check` -> bersih.
+- DOM headless (Streamlit lokal port 8517): wrapper `w = 390` pada `vw = 390`, dan `w = 1280` pada `vw = 1280` -> full-bleed terkonfirmasi, bukan selebar container.
+- Tinta terukur di DOM: `rgb(255,255,255)` untuk nama produk, `rgb(203,213,225)` untuk tiga elemen lainnya. `document.querySelectorAll('hr').length === 0` di seluruh halaman.

@@ -457,28 +457,23 @@ def render_sidebar() -> str:
 
 
 def render_footer() -> None:
-    """Render modern compact luxury product footer."""
-    st.markdown("---")
+    """Render the product footer on a full-bleed near-black surface (#0B0F19).
+
+    Ink: `#FFFFFF` primary, `#CBD5E1` secondary (12.2:1 on #0B0F19),
+    `#CBD5E1` tertiary (6.6:1). No slate-500/slate-900 ink survives here --
+    both are sub-AA on this surface. The old grey markdown rule is gone: the
+    divider is now a `border-top` on the wrapper, so no light band can
+    straddle the black band.
+    """
     footer_html = f"""
-    <div style="
-        text-align: center;
-        color: #64748B;
-        font-size: 0.80rem;
-        padding: 16px 0 12px 0;
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-        align-items: center;
-    ">
-        <div style="display: flex; align-items: center; gap: 8px; font-weight: 700; color: #0F172A;">
-            <div style="width: 20px; height: 20px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;">{SVG_ICONS["logo"]}</div>
-            <span>Arabica Vision AI Studio</span>
+    <div style="background: #0B0F19;border-top: 1px solid rgba(148, 163, 184, 0.28);margin-left: calc(50% - 50vw);margin-right: calc(50% - 50vw);padding: 18px clamp(12px, 4vw, 24px) 14px clamp(12px, 4vw, 24px);text-align: center;color: #CBD5E1;font-size: 0.80rem;display: flex;flex-direction: column;gap: 6px;align-items: center;">
+        <div style="display: flex;align-items: center;justify-content: center;flex-wrap: wrap;gap: 8px;font-weight: 700;color: #FFFFFF;">
+            <div style="width: 20px;height: 20px;flex-shrink: 0;display: inline-flex;align-items: center;justify-content: center;">{SVG_ICONS["logo"]}</div>
+            <span style="color: #FFFFFF;">Arabica Vision AI Studio</span>
             <span style="color: #CBD5E1;">•</span>
-            <span style="font-weight: 500; color: #64748B;">Multi-Backbone Transfer Learning Engine</span>
+            <span style="font-weight: 500;color: #CBD5E1;">Multi-Backbone Transfer Learning Engine</span>
         </div>
-        <span style="font-size: 0.72rem; color: #475569; font-family: 'JetBrains Mono', monospace;">
-            PyTorch 2.0 • Scikit-Learn • Streamlit • Altair Graphics • Zero Memory Leak
-        </span>
+        <span style="font-size: 0.72rem;color: #CBD5E1;font-family: 'JetBrains Mono', monospace;">PyTorch 2.0 • Scikit-Learn • Streamlit • Altair Graphics • Zero Memory Leak</span>
     </div>
     """
     st.markdown(_clean_html(footer_html), unsafe_allow_html=True)
