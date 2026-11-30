@@ -70,6 +70,14 @@ RELATIVE_SCORE_NOTE = (
     "Skor relatif = normalisasi eksponensial atas margin OvR "
     "(`decision_function`), bukan bentuk terkalibrasi."
 )
+# Short caption form for the two surfaces that print a decimal score right next
+# to the text. Same ban list as the long note: it must contradict the misreading
+# without naming the banned terms, so they cannot creep back in through the
+# shortened path. The calibration clause stays -- it is the only part that stops
+# "87.47%" being read as a claim of certainty.
+RELATIVE_SCORE_NOTE_SHORT = (
+    "Skor relatif dari decision_function, bukan skor terkalibrasi."
+)
 
 CLASS_DESCRIPTIONS = {
     "defect": "Biji cacat fisik, berlubang akibat serangga, hitam, atau pecah",
@@ -509,7 +517,7 @@ def render_probability_chart(probabilities: list) -> None:
         # Compatibility for Streamlit releases before the width API.
         st.altair_chart(chart, use_container_width=True)
 
-    st.caption(RELATIVE_SCORE_NOTE)
+    st.caption(RELATIVE_SCORE_NOTE_SHORT)
 
 
 def render_compact_probability_rows(probabilities: list) -> None:
@@ -606,7 +614,7 @@ def render_compact_probability_rows(probabilities: list) -> None:
     markup = '<div style="display:flex;flex-direction:column;gap:2px;">' + cells + "</div>"
     # Markup must stay a single line: _clean_html joins lines without a separator.
     st.markdown(_clean_html(markup), unsafe_allow_html=True)
-    st.caption(RELATIVE_SCORE_NOTE)
+    st.caption(RELATIVE_SCORE_NOTE_SHORT)
 
 
 def render_prediction_badge(display_name: str, confidence: float, class_key: str) -> None:

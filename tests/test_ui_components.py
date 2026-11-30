@@ -29,6 +29,7 @@ from ui.components import (
     CLASS_LIGHT_BG,
     CLASS_MAP,
     RELATIVE_SCORE_NOTE,
+    RELATIVE_SCORE_NOTE_SHORT,
 )
 from core.schemas import ComparisonResult, PerModelResult
 from ui.layout import render_header
@@ -1246,26 +1247,44 @@ class TestRelativeScoreNoteWiring(unittest.TestCase):
         ]
 
     def test_note_free_of_banned_words(self):
-        """The constant itself must not reintroduce the words the gate bans."""
-        lowered = RELATIVE_SCORE_NOTE.lower()
-        for banned in ("probabilitas", "confidence", "keyakinan", "peluang"):
-            self.assertNotIn(banned, lowered)
+        """Both note constants must not reintroduce the words the gate bans.
+
+        Two constants means two carries. Guarding only RELATIVE_SCORE_NOTE would
+        leave the short caption as an open door for `probabilitas`/`confidence`/
+        `keyakinan`/`peluang` to come back on the surface users actually read.
+        """
+        for name, note in (
+            ("RELATIVE_SCORE_NOTE", RELATIVE_SCORE_NOTE),
+            ("RELATIVE_SCORE_NOTE_SHORT", RELATIVE_SCORE_NOTE_SHORT),
+        ):
+            lowered = note.lower()
+            with self.subTest(constant=name):
+                for banned in ("probabilitas", "confidence", "keyakinan", "peluang"):
+                    self.assertNotIn(banned, lowered)
+
+    def test_short_note_keeps_the_calibration_clause(self):
+        """The short form must still deny calibration -- that clause is the point.
+
+        A shortened caption that drops "bukan skor terkalibrasi" is worse than no
+        caption: the decimal keeps its authority and the disclaimer is gone.
+        """
+        self.assertIn("terkalibrasi", RELATIVE_SCORE_NOTE_SHORT.lower())
 
     @patch("streamlit.caption")
     @patch("streamlit.altair_chart")
     def test_probability_chart_captions_note(self, mock_chart, mock_caption):
-        """render_probability_chart must caption RELATIVE_SCORE_NOTE."""
+        """render_probability_chart must caption RELATIVE_SCORE_NOTE_SHORT."""
         render_probability_chart(self.probs)
         captions = [c.args[0] for c in mock_caption.call_args_list if c.args]
-        self.assertIn(RELATIVE_SCORE_NOTE, captions)
+        self.assertIn(RELATIVE_SCORE_NOTE_SHORT, captions)
 
     @patch("streamlit.caption")
     @patch("streamlit.markdown")
     def test_compact_rows_captions_note_on_nonempty(self, mock_markdown, mock_caption):
-        """Non-empty compact rows must caption RELATIVE_SCORE_NOTE."""
+        """Non-empty compact rows must caption RELATIVE_SCORE_NOTE_SHORT."""
         render_compact_probability_rows(self.probs)
         captions = [c.args[0] for c in mock_caption.call_args_list if c.args]
-        self.assertIn(RELATIVE_SCORE_NOTE, captions)
+        self.assertIn(RELATIVE_SCORE_NOTE_SHORT, captions)
 
     @patch("streamlit.caption")
     @patch("streamlit.markdown")
@@ -1273,7 +1292,7 @@ class TestRelativeScoreNoteWiring(unittest.TestCase):
         """Empty payload early-returns with its own caption, NOT the note."""
         render_compact_probability_rows([])
         captions = [c.args[0] for c in mock_caption.call_args_list if c.args]
-        self.assertNotIn(RELATIVE_SCORE_NOTE, captions)
+        self.assertNotIn(RELATIVE_SCORE_NOTE_SHORT, captions)
         self.assertIn("Skor relatif belum tersedia.", captions)
 
     def test_methodology_bullet_has_no_hardcoded_copy(self):
