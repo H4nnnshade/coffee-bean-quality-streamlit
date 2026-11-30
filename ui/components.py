@@ -23,7 +23,7 @@ try:
         MAX_IMAGE_PIXELS,
         SPLIT_DISPLAY_NAMES,
     )
-    from core.schemas import ModelInferenceOutput, ComparisonResult
+    from core.schemas import ModelInferenceOutput, ComparisonResult, needs_review
     from services.input_gate import validate_uploaded_file
 except ImportError:
     ALLOWED_EXTENSIONS = ["jpg", "jpeg", "png", "webp"]
@@ -55,6 +55,7 @@ except ImportError:
         "premium": "Premium",
     }
     ModelInferenceOutput = Any  # type: ignore
+    needs_review = None  # type: ignore  # §19.12: guarded by `if review is None`
 
 # Class styling dictionaries for modern luxury UI
 CLASS_LIGHT_BG = {
@@ -775,7 +776,24 @@ def render_comparison_card(result: Any) -> None:
     # §19.12 review strip: a full-width rule, not a second badge card. Sits above
     # render_prediction_badge so it never shares that grammar (left-accent box).
     # Grammar of a separator: top/bottom hairline, zero border-left, zero radius.
-    if getattr(result, "needs_review", False):
+    #
+    # Fail-CLOSED. An object without the attribute must not silently lose the
+    # warning: derive from margins via the single core rule, never re-implement
+    # it. A shape/margin error is swallowed to a warning because one cosmetic
+    # strip must not take the whole page down.
+    review = getattr(result, "needs_review", None)
+    if review is None:
+        logging.warning(
+            "needs_review absent on %s; deriving from margins", type(result).__name__
+        )
+        try:
+            review = needs_review(status, getattr(result, "margins", None))
+        except (TypeError, ValueError) as exc:
+            logging.warning(
+                "needs_review derivation failed on %s: %s", type(result).__name__, exc
+            )
+            review = False
+    if review:
         review_strip_html = """
         <div style="border-top: 1px solid #E2E8F0; border-bottom: 1px solid #E2E8F0; padding: 4px 0; margin: 4px 0; color: #9A3412; font-size: 0.85rem; font-weight: 500; text-align: center;">
             \u26a0\ufe0f Perlu review manual: margin antar-kelas tipis

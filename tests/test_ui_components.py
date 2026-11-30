@@ -642,6 +642,86 @@ class TestComparisonCardReviewStrip(unittest.TestCase):
         self.assertEqual(len(self._strips(self._render_blocks(tight))), 1)
         self.assertEqual(self._strips(self._render_blocks(wide)), [])
 
+    # --- §19.12 fail-closed derive branch (object without needs_review) ---
+
+    class _NoReviewAttr:
+        """Duck-typed result with no `needs_review` attribute at all.
+
+        Deliberately *not* a DummyInferenceResult: that fixture always sets the
+        attribute now, so it can never exercise the derive path.
+        """
+
+        def __init__(self, margins):
+            self.model_key = "ShuffleNetV2"
+            self.status = "ok"
+            self.predicted_class = "peaberry"
+            self.display_name = "Peaberry"
+            self.confidence = 0.71
+            self.probabilities = []
+            self.inference_time_ms = 31.0
+            self.margins = margins
+
+    def test_review_strip_derives_from_margins_when_attr_absent(self):
+        """No attribute + tight margins -> derived rule flags it (fail-CLOSED)."""
+        result = self._NoReviewAttr((0.35, -1.48, -0.27, -0.62))   # gap 0.62
+        self.assertFalse(hasattr(result, "needs_review"))
+        with self.assertLogs(level="WARNING"):
+            strips = self._strips(self._render_blocks(result))
+        self.assertEqual(len(strips), 1)
+        self.assertIn("Perlu review manual", strips[0])
+
+    def test_review_strip_derives_no_flag_when_margins_wide(self):
+        """No attribute + wide margins -> derivation returns False, zero strip."""
+        result = self._NoReviewAttr((2.0, -0.5, -0.5, -0.5))       # gap 2.50
+        with self.assertLogs(level="WARNING"):
+            strips = self._strips(self._render_blocks(result))
+        self.assertEqual(strips, [])
+
+    def test_review_strip_survives_bad_margin_shape(self):
+        """Wrong-length margins -> ValueError swallowed to a warning, no crash, zero strip."""
+        result = self._NoReviewAttr((1.0, 2.0))                    # shape error
+        with self.assertLogs(level="WARNING") as logs:
+            strips = self._strips(self._render_blocks(result))
+        self.assertEqual(strips, [])
+        joined = "\n".join(logs.output)
+        self.assertIn("derivation failed", joined)
+
+    def test_review_derive_degrades_loudly_when_rule_symbol_missing(self):
+        """ImportError fallback (`needs_review = None`) must degrade *loudly*.
+
+        Locks the audited property: the fallback may not be a falsy stub that
+        returns False and looks like a clean answer. If the rule symbol is not
+        callable, a warning naming the derivation failure must be emitted, and
+        the renderer must still not crash.
+        """
+        import ui.components as components
+
+        result = self._NoReviewAttr((0.35, -1.48, -0.27, -0.62))
+        with patch.object(components, "needs_review", None):
+            with self.assertLogs(level="WARNING") as logs:
+                strips = self._strips(self._render_blocks(result))
+        self.assertEqual(strips, [])
+        joined = "\n".join(logs.output)
+        self.assertIn("needs_review absent", joined)
+        self.assertIn("derivation failed", joined)
+
+    def test_import_fallback_keeps_rule_symbol_none(self):
+        """Source tripwire: the ImportError fallback must stay `needs_review = None`.
+
+        Nothing can reach that branch from a test run (core.schemas imports
+        fine), so a runtime assert is impossible. The audited property is still
+        checkable at the source: if the fallback ever becomes a falsy stub
+        (`False`, `lambda ...: False`), the derive path stops announcing itself
+        and a missing warning starts looking like a clean answer.
+        """
+        src = (pathlib.Path(__file__).resolve().parents[1] / "ui" / "components.py").read_text(
+            encoding="utf-8"
+        )
+        block = src.split("except ImportError:")[1].split("# Class styling")[0]
+        self.assertIn("needs_review = None", block)
+        for stub in ("needs_review = False", "needs_review = lambda", "needs_review = (lambda"):
+            self.assertEqual(block.count(stub), 0, stub)
+
 
 class TestRenderCompactProbabilityRows(unittest.TestCase):
     """Unit tests for render_compact_probability_rows (ARCHITECTURE.md §13.6)."""
