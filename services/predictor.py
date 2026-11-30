@@ -51,17 +51,23 @@ def _stable_softmax(decision_values: np.ndarray) -> np.ndarray:
 
 def _margin_tuple(decision_values: np.ndarray) -> Tuple[float, ...]:
     """
-    Flatten raw OvR decision margins at the boundary and enforce the contract
-    shape (NUM_CLASSES,). `np.ravel` alone is unsafe: a batched
-    decision_function of shape (n, NUM_CLASSES) would ravel into n*NUM_CLASSES
-    values and be silently accepted as one sample's margins.
+    Normalize raw OvR decision margins at the boundary and enforce the contract
+    shape (NUM_CLASSES,).
+
+    One sample may arrive flat as (NUM_CLASSES,) or as a single row (1,
+    NUM_CLASSES); both are accepted. Everything else -- a column (NUM_CLASSES,
+    1), a batched (n, NUM_CLASSES) block, any other rank -- is rejected.
+    `np.ravel` alone is unsafe: it silently flattens (4, 1) into four zeros and
+    a batch into n*NUM_CLASSES values, so shape is checked before coercion.
     """
-    values = tuple(float(v) for v in np.ravel(decision_values))
-    if len(values) != NUM_CLASSES:
+    arr = np.asarray(decision_values, dtype=np.float64)
+    if arr.ndim == 2 and arr.shape[0] == 1:
+        arr = arr[0]
+    if arr.ndim != 1 or arr.shape != (NUM_CLASSES,):
         raise ValueError(
-            f"decision_function must yield one margin per class ({NUM_CLASSES}), got {len(values)}"
+            f"decision_function must yield one margin per class ({NUM_CLASSES}); got shape {arr.shape}"
         )
-    return values
+    return tuple(float(v) for v in arr)
 
 
 def predict_single_model(

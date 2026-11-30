@@ -1,12 +1,16 @@
 """Unit tests for services/export.py (S6)."""
 
 import csv
+import inspect
 import io
 import json
 import unittest
 
-from core.schemas import ComparisonResult, PerModelResult
+import numpy as np
+
+from core.schemas import ComparisonResult, PerModelResult, needs_review
 from services.export import export_comparison_to_csv, export_comparison_to_json
+from services.predictor import _margin_tuple, _predict_one_model
 
 
 class TestExportComparison(unittest.TestCase):
@@ -156,12 +160,15 @@ class TestNeedsReviewTrueExports(unittest.TestCase):
         self.assertIs(data["models"][0]["needs_review"], True)
 
     def test_csv_flags_all_negative_margins_as_true(self):
-        csv_str = export_comparison_to_csv(self._comp_result((-0.5, -1.0, -2.0, -3.0)))
+        # gap 2.90 > MARGIN_REVIEW_THRESHOLD (1.00), so the gap disjunct is False
+        # and only the "no class cleared the boundary" disjunct can flag this.
+        csv_str = export_comparison_to_csv(self._comp_result((-0.10, -3.0, -4.0, -5.0)))
         rows = list(csv.DictReader(io.StringIO(csv_str)))
         self.assertEqual(rows[0]["needs_review"], "True")
 
     def test_json_flags_all_negative_margins_as_true(self):
-        json_str = export_comparison_to_json(self._comp_result((-0.5, -1.0, -2.0, -3.0)))
+        # same wide-gap all-negative vector as the CSV twin above.
+        json_str = export_comparison_to_json(self._comp_result((-0.10, -3.0, -4.0, -5.0)))
         data = json.loads(json_str)
         self.assertIs(data["models"][0]["needs_review"], True)
 
@@ -170,6 +177,59 @@ class TestNeedsReviewTrueExports(unittest.TestCase):
         csv_str = export_comparison_to_csv(self._comp_result(None))
         rows = list(csv.DictReader(io.StringIO(csv_str)))
         self.assertEqual(rows[0]["needs_review"], "False")
+
+class TestMarginRuleGuards(unittest.TestCase):
+    """Direct guards on the margin rule and its boundary converter.
+
+    The export fixtures alone cannot prove these: they only exercise the (4,)
+    path. Each case below fails if the corresponding guard is removed.
+    """
+
+    def test_batched_margins_raise(self):
+        with self.assertRaises(ValueError):
+            needs_review("ok", np.zeros((5, 4)))
+
+    def test_column_margins_raise(self):
+        with self.assertRaises(ValueError):
+            needs_review("ok", np.zeros((4, 1)))
+
+    def test_wrong_length_margins_raise(self):
+        with self.assertRaises(ValueError):
+            needs_review("ok", tuple([0.1] * 20))
+
+    def test_non_numeric_margins_raise(self):
+        with self.assertRaises(ValueError):
+            needs_review("ok", ("a", "b", "c", "d"))
+
+    def test_boundary_rejects_column_shape(self):
+        # (4, 1) is the shape decision_function yields for a single sample fed
+        # as a column; np.ravel would flatten it to four zeros and lie.
+        with self.assertRaises(ValueError):
+            _margin_tuple(np.zeros((4, 1)))
+
+    def test_boundary_rejects_batched_shape(self):
+        with self.assertRaises(ValueError):
+            _margin_tuple(np.zeros((5, 4)))
+
+    def test_boundary_accepts_flat_and_single_row(self):
+        self.assertEqual(_margin_tuple(np.array([0.5, -1.0, -2.0, -3.0])),
+                         (0.5, -1.0, -2.0, -3.0))
+        self.assertEqual(_margin_tuple(np.array([[0.5, -1.0, -2.0, -3.0]])),
+                         (0.5, -1.0, -2.0, -3.0))
+
+    def test_all_negative_wide_gap_flags_only_via_disjunction(self):
+        # gap 2.90 > 1.00, so the gap disjunct is silent; only "no class cleared
+        # the boundary" can produce True here.
+        self.assertIs(needs_review("ok", (-0.10, -3.0, -4.0, -5.0)), True)
+
+
+class TestPredictorWiring(unittest.TestCase):
+    """The margin vector must actually reach PerModelResult from the predictor."""
+
+    def test_predict_one_model_passes_margins(self):
+        source = inspect.getsource(_predict_one_model)
+        self.assertIn("margins=margins", source)
+        self.assertIn("_margin_tuple(", source)
 
 
 if __name__ == "__main__":
