@@ -424,10 +424,44 @@ class TestUIComponents(unittest.TestCase):
         self.assertIn("linear-gradient(115deg, #4E36E2 0%, #7B55FF 100%)", full_text)
 
         # Chrome putih-alpha: di atas fill pekat, border solid slate tak terlihat.
-        self.assertIn("border: 1px solid rgba(255, 255, 255, 0.20)", full_text)
+        # §19.11: hitung PER-CALL, bukan assertIn hadir-saja. Empat kartu KPI =
+        # empat pemanggilan st.markdown terpisah, jadi hitung global saja bisa
+        # dipusatkan di satu kartu (mutasi (8,0,0,0) hijau di bentuk global).
+        blocks = [str(c) for c in calls]
+        cards = [b for b in blocks if "linear-gradient(115deg" in b]
+        self.assertEqual(len(cards), 4)          # kartu hilang/duplikat/ketuker
 
-        # Chip ikon putih-alpha 0.22 (lock kesembilan @dorowani).
-        self.assertIn("background: rgba(255, 255, 255, 0.22)", full_text)
+        # Glow wajib berwarna stop1 KARTU ITU, bukan sekadar "keempat warna ada".
+        # Tanpa pairing, tukar glow Engine <-> Kelas tetap hijau di hitung global.
+        GLOW_OF_STOP1 = {
+            "#008572": "rgba(0, 133, 114, 0.40)",
+            "#7047EB": "rgba(112, 71, 235, 0.40)",
+            "#BC5A00": "rgba(188, 90, 0, 0.40)",
+            "#4E36E2": "rgba(78, 54, 226, 0.40)",
+        }
+        seen_stop1 = []
+        for b in cards:
+            stop1_match = re.search(r"linear-gradient\(115deg, (#[0-9A-F]{6})", b)
+            self.assertIsNotNone(stop1_match, "kartu KPI tanpa stop1 terbaca")
+            stop1 = stop1_match.group(1)
+            seen_stop1.append(stop1)
+            self.assertIn(stop1, GLOW_OF_STOP1)
+            self.assertEqual(b.count("border: 1px solid rgba(255, 255, 255, 0.20)"), 1)
+            self.assertEqual(b.count("background: rgba(255, 255, 255, 0.22)"), 1)
+            self.assertEqual(b.count("text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45)"), 2)
+            self.assertEqual(b.count("box-shadow: 0 8px 24px -4px rgba("), 1)
+            self.assertEqual(b.count("color: #FFFFFF"), 4)
+            # Pairing: glow satu-satunya di kartu ini wajib warna stop1-nya sendiri.
+            self.assertEqual(
+                b.count(f"box-shadow: 0 8px 24px -4px {GLOW_OF_STOP1[stop1]}"), 1
+            )
+        self.assertEqual(sorted(seen_stop1), sorted(GLOW_OF_STOP1))
+
+        # Lapis kedua: hitung global. Tidak menutup konsentrasi, tapi mengunci total.
+        self.assertEqual(full_text.count("border: 1px solid rgba(255, 255, 255, 0.20)"), 4)
+        self.assertEqual(full_text.count("background: rgba(255, 255, 255, 0.22)"), 4)
+        self.assertEqual(full_text.count("text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45)"), 8)
+        self.assertEqual(full_text.count("box-shadow: 0 8px 24px -4px rgba("), 4)
 
         # Ink #FFFFFF wajib: #0F172A gagal di Protokol (2.51:1) & Skenario (3.22:1).
         # Count lock: satu saja diturunkan ke rgba(...,0.88) tanpa ini lolos.
@@ -445,9 +479,8 @@ class TestUIComponents(unittest.TestCase):
         self.assertEqual(sorted(set(vals)), ["#1E293B", "#FFFFFF"])  # nilai terbatas
         self.assertEqual(vals.count("#FFFFFF"), 16)                  # jumlah ink
 
-        # Glow & text-shadow kembali sebagai bagian palet §19.2 (bukan plester).
-        self.assertIn("box-shadow:", full_text)
-        self.assertIn("text-shadow:", full_text)
+        # Glow & text-shadow sudah dihitung per-call di atas (§19.11);
+        # assertIn hadir-saja dihapus karena itulah lubang yang ditutup.
 
         # Varian pastel (SUPERSEDED oleh §19.11) tidak boleh kembali.
         for pastel in ("#CFF9F0", "#EDE4FF", "#FFEBD6", "#E4E1FF"):
