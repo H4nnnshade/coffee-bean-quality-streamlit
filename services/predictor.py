@@ -75,7 +75,7 @@ def predict_single_model(
 
     features = extract_features(image, extractor)
 
-    # 3. Decision function margin & calibrated probabilities
+    # 3. OvR decision margin -> softmax (bentuk skala, bukan probabilitas terkalibrasi)
     decision_margins = svm_classifier.decision_function(features)
     probabilities = _stable_softmax(decision_margins)
 
@@ -88,7 +88,7 @@ def predict_single_model(
     display_name = CLASS_DISPLAY[pred_idx]
     confidence = float(probabilities[pred_idx])
 
-    # 5. Format class probability distribution
+    # 5. Bentuk keluaran skor relatif per kelas (softmax atas margin OvR)
     prob_list: List[ClassProbability] = [
         ClassProbability(
             label=CLASS_NAMES[i],

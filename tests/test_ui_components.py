@@ -161,7 +161,18 @@ class TestUIComponents(unittest.TestCase):
         self.assertFalse(spec["layer"][1]["encoding"]["y"]["axis"]["labels"])
         self.assertEqual(spec["layer"][1]["mark"]["dx"], 8)
         self.assertEqual(spec["layer"][1]["encoding"]["x"]["scale"]["domain"], [0, 122])
-        self.assertEqual(spec["layer"][0]["encoding"]["x"]["title"], "Skor Probabilitas (%)")
+        self.assertEqual(spec["layer"][0]["encoding"]["x"]["title"], "Skor relatif (%)")
+
+        # Siklus A: nama field Vega wajib ikut berganti 8/8 dalam satu fungsi.
+        # Tanpa assert ini, grep == 0 bisa hijau sementara spec resolve gagal
+        # (chart blank), bukan cuma label salah.
+        spec_json = chart.to_json()
+        # Field name must survive JSON serialisation (to_json emits
+        # {"field": "Skor relatif"}, not the "Skor relatif:Q" shorthand),
+        # so assert on the field value, not the shorthand form.
+        self.assertNotIn("Probabilitas", spec_json)
+        # 4 dataset rows + tooltip + x + text-x + 2 sort = 9 occurrences.
+        self.assertEqual(spec_json.count('"Skor relatif"'), 9)
         self.assertEqual(spec["layer"][0]["encoding"]["x"]["axis"]["values"], [0, 25, 50, 75, 100])
         self.assertEqual(spec["layer"][0]["encoding"]["x"]["axis"]["gridColor"], "#F1F5F9")
         self.assertEqual(spec["layer"][0]["encoding"]["x"]["axis"]["format"], ".0f")

@@ -8,10 +8,10 @@ from core.constants import REVIEW_THRESHOLD
 
 @dataclass(frozen=True)
 class ClassProbability:
-    """Individual class probability output."""
+    """Per-class score output (softmax over OvR margins, not a calibrated probability)."""
     label: str           # defect, longberry, peaberry, premium
     display_name: str    # Defect, Longberry, Peaberry, Premium
-    score: float         # 0.0 - 1.0 (confidence score)
+    score: float         # 0.0 - 1.0 (relative score over OvR margins)
 
     def to_dict(self) -> Dict[str, Any]:
         return {

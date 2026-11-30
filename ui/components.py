@@ -63,6 +63,14 @@ CLASS_LIGHT_BG = {
     "peaberry": "#EFF6FF",
     "premium": "#ECFDF5",
 }
+# Honest wording for every surface that shows the softmax-over-OvR values.
+# One source so copies cannot drift back to claiming odds. Must stay free of
+# the words banned by the Siklus A gate.
+RELATIVE_SCORE_NOTE = (
+    "Skor relatif = normalisasi eksponensial atas margin OvR "
+    "(`decision_function`), bukan bentuk terkalibrasi."
+)
+
 CLASS_DESCRIPTIONS = {
     "defect": "Biji cacat fisik, berlubang akibat serangga, hitam, atau pecah",
     "longberry": "Biji varietas khusus berkarakter fisik memanjang dan pipih",
@@ -387,7 +395,7 @@ def render_probability_chart(probabilities: list) -> None:
             score = float(getattr(item, "score", 0.0))
         data.append({
             "Kelas": disp,
-            "Probabilitas": score * 100,
+            "Skor relatif": score * 100,
             "Persen": f"{score * 100:.1f}%",
             "LabelDiagram": f"{disp} · {score * 100:.1f}%",
             "LabelKey": label.lower(),
@@ -419,7 +427,7 @@ def render_probability_chart(probabilities: list) -> None:
         y=alt.Y(
             "Kelas:N",
             scale=y_scale,
-            sort=alt.EncodingSortField(field="Probabilitas", order="descending"),
+            sort=alt.EncodingSortField(field="Skor relatif", order="descending"),
             title=None,
             axis=y_axis,
         )
@@ -430,9 +438,9 @@ def render_probability_chart(probabilities: list) -> None:
         .mark_bar(cornerRadiusTopRight=5, cornerRadiusBottomRight=5, height=16)
         .encode(
             x=alt.X(
-                "Probabilitas:Q",
+                "Skor relatif:Q",
                 scale=chart_scale,
-                title="Skor Probabilitas (%)",
+                title="Skor relatif (%)",
                 axis=alt.Axis(
                     values=[0, 25, 50, 75, 100],
                     format=".0f",
@@ -448,14 +456,14 @@ def render_probability_chart(probabilities: list) -> None:
             y=alt.Y(
                 "Kelas:N",
                 scale=y_scale,
-                sort=alt.EncodingSortField(field="Probabilitas", order="descending"),
+                sort=alt.EncodingSortField(field="Skor relatif", order="descending"),
                 title=None,
                 axis=y_axis,
             ),
             color=alt.Color("LabelKey:N", scale=color_scale, legend=None),
             tooltip=[
                 alt.Tooltip("Kelas:N", title="Mutu Kopi"),
-                alt.Tooltip("Probabilitas:Q", format=".2f", title="Probabilitas (%)"),
+                alt.Tooltip("Skor relatif:Q", format=".2f", title="Skor relatif (%)"),
             ],
         )
     )
@@ -469,7 +477,7 @@ def render_probability_chart(probabilities: list) -> None:
         font="JetBrains Mono",
         color="#1E293B",
     ).encode(
-        x=alt.X("Probabilitas:Q", scale=chart_scale),
+        x=alt.X("Skor relatif:Q", scale=chart_scale),
         text=alt.Text("LabelDiagram:N"),
     )
 
@@ -477,12 +485,12 @@ def render_probability_chart(probabilities: list) -> None:
     no_category_labels = alt.Axis(labels=False, ticks=False, domain=False, title=None)
     bars = bars.encode(y=alt.Y(
         "Kelas:N", scale=y_scale,
-        sort=alt.EncodingSortField(field="Probabilitas", order="descending"),
+        sort=alt.EncodingSortField(field="Skor relatif", order="descending"),
         title=None, axis=no_category_labels,
     ))
     text = text.encode(y=alt.Y(
         "Kelas:N", scale=y_scale,
-        sort=alt.EncodingSortField(field="Probabilitas", order="descending"),
+        sort=alt.EncodingSortField(field="Skor relatif", order="descending"),
         title=None, axis=no_category_labels,
     ))
     # Share category axis resolution so hiding labels does not remove the plot rows.
@@ -496,6 +504,8 @@ def render_probability_chart(probabilities: list) -> None:
     else:
         # Compatibility for Streamlit releases before the width API.
         st.altair_chart(chart, use_container_width=True)
+
+    st.caption(RELATIVE_SCORE_NOTE)
 
 
 def render_compact_probability_rows(probabilities: list) -> None:
@@ -568,7 +578,7 @@ def render_compact_probability_rows(probabilities: list) -> None:
         )
 
     if not rows:
-        st.caption("Distribusi probabilitas belum tersedia.")
+        st.caption("Skor relatif belum tersedia.")
         return
 
     rows.sort(key=lambda row: row["width"], reverse=True)
@@ -592,6 +602,7 @@ def render_compact_probability_rows(probabilities: list) -> None:
     markup = '<div style="display:flex;flex-direction:column;gap:2px;">' + cells + "</div>"
     # Markup must stay a single line: _clean_html joins lines without a separator.
     st.markdown(_clean_html(markup), unsafe_allow_html=True)
+    st.caption(RELATIVE_SCORE_NOTE)
 
 
 def render_prediction_badge(display_name: str, confidence: float, class_key: str) -> None:
@@ -631,7 +642,7 @@ def render_prediction_badge(display_name: str, confidence: float, class_key: str
             </h2>
             <div style="text-align: right;">
                 <span style="font-size: 0.68rem; color: #64748B; font-weight: 600; display: block; text-transform: uppercase;">
-                    Confidence
+                    Skor Tertinggi
                 </span>
                 <span style="font-size: 1.20rem; font-weight: 800; color: {color}; font-family: 'JetBrains Mono', monospace;">
                     {confidence * 100:.2f}%
@@ -692,11 +703,11 @@ def render_model_result_card(result: Any) -> None:
 
         col1, col2 = st.columns(2)
         with col1:
-            st.metric("Confidence", f"{conf * 100:.2f}%")
+            st.metric("Skor Tertinggi", f"{conf * 100:.2f}%")
         with col2:
             st.metric("Latensi Inferensi", f"{lat:.1f} ms")
 
-        st.caption("Distribusi Probabilitas Kelas:")
+        st.caption("Skor relatif per kelas:")
         render_probability_chart(probs)
 
 
@@ -754,11 +765,11 @@ def render_comparison_card(result: Any) -> None:
 
         col1, col2 = st.columns(2)
         with col1:
-            st.metric("Confidence", f"{conf * 100:.2f}%")
+            st.metric("Skor Tertinggi", f"{conf * 100:.2f}%")
         with col2:
             st.metric("Latensi Inferensi", f"{lat:.1f} ms")
 
-        st.caption("Distribusi Probabilitas Kelas:")
+        st.caption("Skor relatif per kelas:")
         render_compact_probability_rows(probs)
 
 
@@ -810,7 +821,7 @@ def render_comparison_section(results: Union[ComparisonResult, List[Any]]) -> No
                     </div>
                 </div>
                 <span style="font-size: 0.78rem; font-weight: 800; color: #047857; background: #FFFFFF; padding: 4px 10px; border-radius: 6px; border: 1px solid #A7F3D0; font-family: 'JetBrains Mono', monospace;">
-                    Avg Confidence: {avg_conf:.2f}%
+                    Rata-rata Skor Tertinggi: {avg_conf:.2f}%
                 </span>
             </div>
             """
@@ -837,7 +848,7 @@ def render_comparison_section(results: Union[ComparisonResult, List[Any]]) -> No
                         Konsensus Bervariasi Antar Arsitektur
                     </span>
                     <span style="font-size: 0.74rem; color: #4C1D95;">
-                        Terdapat divergensi representasi fitur antar model. Periksa distribusi probabilitas individual di bawah.
+                        Terdapat divergensi representasi fitur antar model. Periksa skor relatif individual di bawah.
                     </span>
                 </div>
             </div>
@@ -862,7 +873,7 @@ def render_comparison_section(results: Union[ComparisonResult, List[Any]]) -> No
         table_data.append({
             "Arsitektur Backbone": m_name,
             "Prediksi Mutu": d_name if getattr(r, "status", "ok") == "ok" else "Gagal",
-            "Tingkat Keyakinan": f"{getattr(r, 'confidence', 0.0) * 100:.2f}%" if getattr(r, "status", "ok") == "ok" and getattr(r, "confidence", None) is not None else "N/A",
+            "Skor Tertinggi": f"{getattr(r, 'confidence', 0.0) * 100:.2f}%" if getattr(r, "status", "ok") == "ok" and getattr(r, "confidence", None) is not None else "N/A",
             "Latensi Inferensi": f"{lat_val:.1f} ms" if getattr(r, "status", "ok") == "ok" else "N/A",
         })
 
@@ -1039,7 +1050,7 @@ def render_architecture_specs_tab() -> None:
             - **Kernel**: Radial Basis Function (RBF) non-linear.
             - **Strategi Multi-Kelas**: One-vs-Rest (OvR).
             - **Preprocessing**: `StandardScaler` terintegrasi di dalam scikit-learn pipeline untuk normalisasi zero-mean unit-variance.
-            - **Estimasi Probabilitas**: Normalisasi eksponensial stabil (*Numerically Stable Softmax*) pada jarak margin `decision_function`:
+            - **Skor Relatif**: Normalisasi eksponensial stabil (*Numerically Stable Softmax*) atas jarak margin `decision_function` — bentuk skala, bukan bentuk terkalibrasi:
             """
         )
         st.latex(r"\sigma(z)_i = \frac{e^{z_i - \max(z)}}{\sum_{j=1}^K e^{z_j - \max(z)}}")
@@ -1098,7 +1109,7 @@ def render_idle_state() -> None:
                     <div style="color: #047857;">{ICONS["target"]}</div>
                 </div>
                 <h5 style="margin: 2px 0 2px 0; font-size: 0.82rem; font-weight: 700; color: #0F172A;">Evaluasi SVM</h5>
-                <p style="margin: 0; font-size: 0.72rem; color: #64748B; line-height: 1.35;">Klasifikasi margin RBF dan kalkulasi distribusi Softmax multi-kelas.</p>
+                <p style="margin: 0; font-size: 0.72rem; color: #64748B; line-height: 1.35;">Klasifikasi margin RBF dan kalkulasi skor relatif Softmax multi-kelas.</p>
             </div>
         </div>
     </div>
