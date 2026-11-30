@@ -1,7 +1,7 @@
 """Footer surface tripwires: near-black band, white ink, no stale slate ink.
 
 Contract (ARCHITECTURE.md footer spec):
-  - surface `#0B0F19`, full-bleed via negative `margin-left/right`,
+  - surface `#1E293B`, full-bleed via negative `margin-left/right` + clip guard,
   - primary ink `#FFFFFF`, secondary `#CBD5E1`,
   - zero slate-500 / slate-900 / slate-600 / slate-400 ink inside the markup,
   - zero `st.markdown("---")` separator (divider must be a `border-top` on the
@@ -17,7 +17,7 @@ from ui.layout import render_footer
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
-SURFACE = "#0B0F19"
+SURFACE = "#1E293B"
 INK_PRIMARY = "#FFFFFF"
 INK_SECONDARY = "#CBD5E1"
 
@@ -73,6 +73,22 @@ class TestFooterSurface(unittest.TestCase):
         # Divider lives on the wrapper, not on a markdown rule.
         self.assertEqual(block.count("border-top: 1px solid"), 1)
 
+    def test_full_bleed_has_clip_guard(self):
+        """`50vw` overflows by one classic-scrollbar width; the clip rule is the guard.
+
+        Without it the band is full-bleed only where scrollbars are overlays,
+        and a classic scrollbar makes the page scroll sideways by ~15px.
+        """
+        src = (ROOT / "ui" / "layout.py").read_text(encoding="utf-8")
+        rule = re.search(
+            r"section\[data-testid=\"stMain\"\]\s*\{([^}]*)\}", src, re.S)
+        self.assertIsNotNone(rule, "clip guard rule missing from stylesheet")
+        body = re.sub(r"\s+", " ", rule.group(1))
+        self.assertIn("overflow-x: clip", body)
+        # `hidden` already exists on stApp and does not stop the inner scroller,
+        # so the guard must not be swapped for it.
+        self.assertNotIn("overflow-x: hidden", body)
+
     def test_no_markdown_hr_left_in_source(self):
         """`st.markdown("---")` inside `render_footer` would survive a wrapper fix."""
         src = (ROOT / "ui" / "layout.py").read_text(encoding="utf-8")
@@ -102,11 +118,34 @@ class TestFooterContrast(unittest.TestCase):
     def test_secondary_ink_meets_aa(self):
         self.assertGreaterEqual(round(ratio(INK_SECONDARY, SURFACE), 2), 4.5)
 
-    def test_banned_inks_would_fail_on_this_surface(self):
-        """Teeth: the ban list is factual, not decorative."""
-        slate_500, slate_900 = BANNED_IN_FOOTER[0], BANNED_IN_FOOTER[1]
-        self.assertLess(ratio(slate_500, SURFACE), 4.5)
-        self.assertLess(ratio(slate_900, SURFACE), 1.2)
+    # Three of the four bans are CONTRAST bans: they must measure sub-AA on the
+    # live surface, otherwise the list is decoration. slate-400 is banned for a
+    # different reason (repo-wide slate-400 text-color tripwire), and it passes
+    # AA here -- asserting it as a contrast ban would make the list lie.
+    CONTRAST_BANNED = BANNED_IN_FOOTER[:3]
+
+    def test_contrast_bans_measure_sub_aa_on_live_surface(self):
+        """Teeth: every contrast ban must be measurably sub-AA on `SURFACE`."""
+        for banned in self.CONTRAST_BANNED:
+            with self.subTest(hex=banned):
+                self.assertLess(
+                    ratio(banned, SURFACE), 4.5,
+                    f"{banned} is banned for contrast but measures "
+                    f">= 4.5:1 on {SURFACE}",
+                )
+
+    def test_slate_400_ban_is_repo_tripwire_not_contrast(self):
+        """slate-400 passes AA here; its ban comes from the repo tripwire.
+
+        Registry over contrast: the hex stays banned in this markup even though
+        it would read fine, because `tests/test_dropzone_a11y_tripwires.py`
+        rejects it as a text colour anywhere in `*.py`.
+        """
+        slate_400 = BANNED_IN_FOOTER[3]
+        self.assertGreaterEqual(round(ratio(slate_400, SURFACE), 2), 4.5,
+                                "if this ever drops below AA the ban reason changes")
+        block = _footer_blocks()[0]
+        self.assertNotIn(f"color: {slate_400}", block)
 
 
 if __name__ == "__main__":
