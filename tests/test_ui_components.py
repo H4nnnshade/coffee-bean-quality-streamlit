@@ -1245,12 +1245,24 @@ class TestRelativeScoreNoteWiring(unittest.TestCase):
         self.assertIn("Skor relatif belum tersedia.", captions)
 
     def test_methodology_bullet_has_no_second_copy(self):
-        """Guard against a future hardcoded second copy of the wording."""
+        """The methodology bullet must interpolate the shared note, exactly once.
+
+        Four separate asserts, because each catches a different regression that
+        the others let through:
+          - placeholder + ":" present  -> the bullet exists and the sentence
+                                          still introduces the sigma(z) formula
+          - stripped note absent       -> no second hardcoded copy of the text
+          - legacy marker absent       -> keeps the old guard meaningful
+          - placeholder count == 1     -> no duplicated bullet (a second copy of
+                                          the placeholder passes the first three)
+        """
         import inspect
         import ui.components as components
         source = inspect.getsource(components.render_architecture_specs_tab)
+        self.assertIn('{RELATIVE_SCORE_NOTE.rstrip(".")}:', source)
+        self.assertNotIn(components.RELATIVE_SCORE_NOTE.rstrip("."), source)
         self.assertNotIn("Normalisasi eksponensial stabil", source)
-        self.assertIn("RELATIVE_SCORE_NOTE", source)
+        self.assertEqual(source.count('{RELATIVE_SCORE_NOTE.rstrip(".")}:'), 1)
 
 if __name__ == "__main__":
     unittest.main()
