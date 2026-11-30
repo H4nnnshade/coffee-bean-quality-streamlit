@@ -217,6 +217,27 @@ class TestMarginRuleGuards(unittest.TestCase):
         self.assertEqual(_margin_tuple(np.array([[0.5, -1.0, -2.0, -3.0]])),
                          (0.5, -1.0, -2.0, -3.0))
 
+    def test_non_finite_margins_fail_closed(self):
+        nan = float("nan")
+        inf = float("inf")
+        # Non-finite margins mean the model produced garbage; that is never
+        # "safe to accept", so the rule must flag instead of silently passing.
+        self.assertIs(needs_review("ok", (nan, nan, nan, nan)), True)   # isfinite -> flag
+        self.assertIs(needs_review("ok", (inf, 0.0, 0.0, 0.0)), True)   # isfinite -> flag
+
+    def test_non_finite_margins_do_not_override_failed_status(self):
+        # Short-circuit order: a failed model is never "needs review", even
+        # when its margins are non-finite. The isfinite guard sits below it.
+        nan = float("nan")
+        # isfinite never runs: the status short-circuit returns first.
+        self.assertIs(needs_review("failed", (nan, nan, nan, nan)), False)
+
+    def test_column_shape_still_raises_with_non_finite_guard(self):
+        # The fail-closed check must run after coercion: a (4, 1) column is a
+        # contract violation, not a review verdict.
+        with self.assertRaises(ValueError):
+            needs_review("ok", np.zeros((4, 1)))
+
     def test_all_negative_wide_gap_flags_only_via_disjunction(self):
         # gap 2.90 > 1.00, so the gap disjunct is silent; only "no class cleared
         # the boundary" can produce True here.

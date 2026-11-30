@@ -65,9 +65,10 @@ MODEL_FEATURE_DIMS: Dict[str, int] = {
     "EfficientNet-B0": 1280,
 }
 
-# Deprecated: no longer read by PerModelResult.needs_review (B1 moved the
-# review rule to the OvR margin gap). Kept for external imports only
-# (core/__init__.py re-exports it); do not add new readers.
+# Deprecated, dead threshold. B1 moved the review rule to the OvR margin gap;
+# the live rule is core.schemas.needs_review gated by MARGIN_REVIEW_THRESHOLD
+# below. Zero readers inside this repo. Kept only because core/__init__.py
+# still re-exports the name; do not add new readers.
 REVIEW_THRESHOLD: float = 0.55
 
 # Review flag: top1-top2 OvR margin gap <= this value, or every margin <= 0.

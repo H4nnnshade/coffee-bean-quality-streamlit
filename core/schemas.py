@@ -1,5 +1,6 @@
 """Data schemas and domain contracts for prediction outputs."""
 
+import math
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -83,6 +84,12 @@ def needs_review(
         raise ValueError(
             f"margins must contain exactly {NUM_CLASSES} values, got {len(values)}"
         )
+    # Fail-closed, and only after shape + numeric coercion: a non-finite margin
+    # means the model produced garbage, which is never "safe to accept". Keeping
+    # the finite check below the shape guards also stops it from running on numpy
+    # sub-arrays (which would raise on a (4, 1) column instead of rejecting it).
+    if not all(math.isfinite(v) for v in values):
+        return True
     ranked = sorted(values, reverse=True)
     gap = ranked[0] - ranked[1]
     return gap <= gap_threshold or ranked[0] <= 0.0
