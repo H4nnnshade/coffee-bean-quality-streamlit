@@ -1244,25 +1244,54 @@ class TestRelativeScoreNoteWiring(unittest.TestCase):
         self.assertNotIn(RELATIVE_SCORE_NOTE, captions)
         self.assertIn("Skor relatif belum tersedia.", captions)
 
-    def test_methodology_bullet_has_no_second_copy(self):
-        """The methodology bullet must interpolate the shared note, exactly once.
+    def test_methodology_bullet_has_no_hardcoded_copy(self):
+        """Source-level guards: the bullet must not carry its own copy of the note.
 
-        Four separate asserts, because each catches a different regression that
-        the others let through:
-          - placeholder + ":" present  -> the bullet exists and the sentence
-                                          still introduces the sigma(z) formula
-          - stripped note absent       -> no second hardcoded copy of the text
-          - legacy marker absent       -> keeps the old guard meaningful
-          - placeholder count == 1     -> no duplicated bullet (a second copy of
-                                          the placeholder passes the first three)
+        Two asserts, deliberately separate from the render guard below:
+          - stripped literal note absent -> no second hardcoded copy of the text
+          - legacy marker absent         -> old guard kept; removing it needs the
+                                            written reason "zero hits in ui/"
+
+        Presence and the trailing colon are NOT asserted here. The source holds an
+        f-string placeholder, so asserting the literal text in source fails on
+        correct code, and asserting the placeholder spelling pins quote style
+        instead of behaviour. Both are covered by the render guard.
         """
         import inspect
         import ui.components as components
         source = inspect.getsource(components.render_architecture_specs_tab)
-        self.assertIn('{RELATIVE_SCORE_NOTE.rstrip(".")}:', source)
         self.assertNotIn(components.RELATIVE_SCORE_NOTE.rstrip("."), source)
         self.assertNotIn("Normalisasi eksponensial stabil", source)
-        self.assertEqual(source.count('{RELATIVE_SCORE_NOTE.rstrip(".")}:'), 1)
+
+    def test_methodology_bullet_renders_note_once(self):
+        """Rendered markup must carry the note exactly once, labelled, with colon.
+
+        Assertions target what the tab actually renders, so they are independent of
+        how the placeholder is spelled and blind to aliasing through helper vars:
+          - len(hits) == 1        -> no duplicated bullet block (P1/P2, alias)
+          - "Dasar Penilaian"     -> label did not drift off the bullet (P3)
+          - hits[0].count == 1    -> no duplicate inside the same block
+          - note + ":"            -> sentence still introduces the sigma(z) formula
+
+        st.columns(2) takes an int, so the mock must be int-aware (same pattern as
+        the helpers above); calling the builtin on a bare int raises TypeError and
+        proves nothing.
+        """
+        import ui.components as components
+        note = components.RELATIVE_SCORE_NOTE.rstrip(".")
+        cols = lambda spec=1, **kwargs: [
+            MagicMock() for _ in range(len(spec) if isinstance(spec, (list, tuple)) else spec)
+        ]
+        with patch("streamlit.columns", side_effect=cols), patch(
+            "streamlit.markdown"
+        ) as mock_md, patch("streamlit.latex"):
+            components.render_architecture_specs_tab()
+        blocks = [c.args[0] for c in mock_md.call_args_list if c.args]
+        hits = [b for b in blocks if note in b]
+        self.assertEqual(len(hits), 1, f"note rendered in {len(hits)} blocks, expected 1")
+        self.assertIn("Dasar Penilaian", hits[0])
+        self.assertEqual(hits[0].count(note), 1)
+        self.assertIn(note + ":", hits[0])
 
 if __name__ == "__main__":
     unittest.main()
