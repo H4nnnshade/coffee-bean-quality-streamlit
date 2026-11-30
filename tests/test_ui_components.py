@@ -4,6 +4,7 @@ import html
 import pathlib
 import re
 import unittest
+from typing import Optional
 from unittest.mock import MagicMock, patch
 import pandas as pd
 from PIL import Image
@@ -51,6 +52,8 @@ class DummyInferenceResult:
         confidence: float,
         probabilities: list,
         inference_time_ms: float,
+        margins: Optional[tuple] = None,
+        needs_review: bool = False,
     ):
         self.model_name = model_name
         self.predicted_class = predicted_class
@@ -58,6 +61,10 @@ class DummyInferenceResult:
         self.confidence = confidence
         self.probabilities = probabilities
         self.inference_time_ms = inference_time_ms
+        # §19.12: set explicitly so the review flag never depends on getattr falling
+        # back to a default. An absent attribute makes a negative assertion vacuous.
+        self.margins = margins
+        self.needs_review = needs_review
 
 
 class TestUIComponents(unittest.TestCase):
@@ -529,6 +536,111 @@ class TestRenderComparisonCard(unittest.TestCase):
         """render_comparison_card must render confidence and latency metrics."""
         render_comparison_card(self.dummy_result)
         self.assertTrue(mock_metric.called)
+
+
+class TestComparisonCardReviewStrip(unittest.TestCase):
+    """B2a review strip in render_comparison_card (ARCHITECTURE.md §19.12).
+
+    Guard shape is a *relation*, never an absolute block count: how many
+    st.markdown calls a card emits depends on which inner renderers the test
+    mocks (tests:514 mocks render_compact_probability_rows), so `len(blocks) == 4`
+    would go red on correct code. Predicate is whitespace-tolerant because
+    _clean_html preserves interior spacing verbatim.
+    """
+
+    STRIP_RE = re.compile(
+        r"border-top:\s*1px solid #E2E8F0.*border-bottom:\s*1px solid #E2E8F0", re.S
+    )
+    # §19.12 / ARCHITECTURE.md:712 — no brown-orange chrome may enter the strip.
+    BANNED_HEXES = ("#B45309", "#78350F", "#451A03", "#92400E")
+
+    def _render_blocks(self, result):
+        """Render one comparison card with only Streamlit primitives mocked.
+
+        Inner renderers stay real on purpose so the block list reflects the
+        shipped card rather than the fixture's mock surface.
+        """
+        with patch("streamlit.markdown") as mock_markdown, \
+                patch("streamlit.metric"), \
+                patch("streamlit.caption"), \
+                patch("streamlit.container"), \
+                patch("streamlit.columns",
+                      side_effect=lambda spec: [MagicMock() for _ in range(
+                          spec if isinstance(spec, int) else len(spec))]):
+            render_comparison_card(result)
+        return [call[0][0] for call in mock_markdown.call_args_list]
+
+    def _strips(self, blocks):
+        return [block for block in blocks if self.STRIP_RE.search(block)]
+
+    def _flagged(self, **overrides):
+        kwargs = dict(
+            model_name="ShuffleNetV2",
+            predicted_class="peaberry",
+            display_name="Peaberry",
+            confidence=0.71,
+            probabilities=[],
+            inference_time_ms=31.0,
+            margins=(0.35, -1.48, -0.27, -0.62),   # gap 0.62 -> review
+            needs_review=True,
+        )
+        kwargs.update(overrides)
+        return DummyInferenceResult(**kwargs)
+
+    def test_review_strip_rendered_when_flagged(self):
+        """Flag True -> exactly one strip block, separator grammar, zero banned hex."""
+        strips = self._strips(self._render_blocks(self._flagged()))
+        self.assertEqual(len(strips), 1)
+        strip = strips[0]
+        self.assertGreater(len(strip), 0)
+        self.assertNotIn("\n", strip)
+        self.assertNotIn("border-left", strip)
+        self.assertNotIn("border-radius", strip)
+        self.assertIn("Perlu review manual", strip)
+        self.assertNotIn("%", strip)
+        self.assertNotIn("#0F172A", strip)
+        for banned in self.BANNED_HEXES:
+            self.assertEqual(strip.count(banned), 0)
+
+    def test_review_strip_absent_when_flag_false(self):
+        """Flag False explicit (attribute present) -> strip never renders."""
+        result = self._flagged(margins=(2.0, -0.5, -0.5, -0.5), needs_review=False)
+        self.assertEqual(self._strips(self._render_blocks(result)), [])
+
+    def test_review_strip_absent_on_failed_status(self):
+        """Failed branch returns before the strip: no strip even with flag True."""
+        result = self._flagged()
+        result.status = "error"
+        result.error_code = "ARTIFACT_MISSING"
+        self.assertEqual(self._strips(self._render_blocks(result)), [])
+
+    def test_review_strip_sits_above_prediction_badge(self):
+        """Strip precedes the prediction badge; badge survives (not replaced)."""
+        blocks = self._render_blocks(self._flagged())
+        strips = [i for i, b in enumerate(blocks) if self.STRIP_RE.search(b)]
+        # Consensus banner also carries a 4px left accent, so exclude it by its text.
+        badges = [i for i, b in enumerate(blocks)
+                  if "border-left: 4px solid" in b and "konsensus" not in b.lower()]
+        self.assertEqual(len(strips), 1)
+        self.assertEqual(len(badges), 1)
+        self.assertLess(strips[0], badges[0])
+
+    def test_review_strip_delegates_to_permodelresult_property(self):
+        """Real PerModelResult: strip follows the computed property, not a fallback."""
+        tight = PerModelResult(
+            model_key="***", status="ok", predicted_class="peaberry",
+            confidence=0.71, probabilities={}, error_code=None, latency_ms=31.0,
+            margins=(0.35, -1.48, -0.27, -0.62),
+        )
+        wide = PerModelResult(
+            model_key="***", status="ok", predicted_class="premium",
+            confidence=0.80, probabilities={}, error_code=None, latency_ms=28.0,
+            margins=(2.0, -0.5, -0.5, -0.5),
+        )
+        self.assertTrue(tight.needs_review)
+        self.assertFalse(wide.needs_review)
+        self.assertEqual(len(self._strips(self._render_blocks(tight))), 1)
+        self.assertEqual(self._strips(self._render_blocks(wide)), [])
 
 
 class TestRenderCompactProbabilityRows(unittest.TestCase):

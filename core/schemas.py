@@ -115,6 +115,9 @@ class PerModelResult:
         """
         Computed property: delegates to the module-level margin rule.
         Confidence is no longer consulted; see core.constants.MARGIN_REVIEW_THRESHOLD.
+
+        Consumed by the comparison card review strip (ARCHITECTURE.md §19.12):
+        the UI reads this property, never re-derives the rule from margins.
         """
         return needs_review(self.status, self.margins)
 

@@ -771,6 +771,20 @@ Hue amber Longberry **dipertahankan** (semantik kelas, bukan chrome UI) — argu
 
 **Lock test yang dibalik** (`tests/test_ui_components.py::TestRenderKPI...test_render_kpi_metrics_bar_themed_colors`, sembilan item): 4 gradient, border putih-alpha, chip putih-alpha `0.22`, ink `#FFFFFF` count 16, allowlist `["#1E293B", "#FFFFFF"]`, `len(vals) == 17` tetap, `box-shadow`/`text-shadow` wajib ada, empat hex pekat wajib ada, empat hex pastel wajib absen.
 
+### 19.12 Strip Review Kartu Perbandingan (B2a) — 2026-11-30
+
+**Status: AKTIF. Satu strip aturan selebar kolom, bukan kartu kedua.**
+
+- **Token:** strip review meminjam token `action-hover` `#9A3412` (§DESIGN:20) di atas border netral `#E2E8F0`; nol token warning baru berdiri sendiri. Nol hex baru masuk `ui/` (`PRD:272`), `ARCH:712` utuh.
+- **Grammar:** pemisah/aturan, bukan badge. `border-top: 1px solid #E2E8F0` + `border-bottom: 1px solid #E2E8F0`, `padding: 4px 0`, `margin: 4px 0`, `color: #9A3412`, `font-size: 0.85rem`, `font-weight: 500`, `text-align: center`. **Nol `border-left`, nol `border-radius`** — dua kotak aksen-kiri bertumpuk (strip + `render_prediction_badge`) = tata bahasa identik, arti beda; ditolak.
+- **Posisi:** di dalam `render_comparison_card`, di luar `with st.container()`, **sebelum** `render_prediction_badge`. Bukan "container pertama di file" — `render_model_result_card` juga punya `with st.container()`.
+- **Teks:** `Perlu review manual: margin antar-kelas tipis`. Kata kerja eksplisit wajib ada supaya hue bukan satu-satunya pembawa arti (`#9A3412` vs `#C2410C` teks longberry selisih hue 1.9°). Nol tanda `%`, nol nilai margin mentah — nilai gap mentah dan diverging bar milik B2a-2.
+- **Gate:** `getattr(result, "needs_review", False)`; cabang `status != "ok"` `return` sebelum strip, jadi jalur gagal nol strip.
+- **Kontras:** `#9A3412` di `#F8FAFC` (permukaan kartu nyata, bukan putih) = `6.9839:1`; lantai 4.8 lewat. `#B45309` = `4.7995:1`, nol margin — karena itu bukan chrome strip.
+- **Guard:** `assertEqual(len(strips), 1)` + `assertGreater(len(strip), 0)` **sebelum** hitung banned; banned `#B45309`/`#78350F`/`#451A03`/`#92400E` dihitung **hanya** di blok strip (longberry memuat `#B45309` 6× di blok badge prediksi). Urutan diuji sebagai relasi `strip < badge`, **bukan** jumlah blok absolut — total blok bergantung renderer dalam yang dimock fixture.
+- **`render_prediction_badge` nol disentuh:** nol parameter keempat, nol keyword default. Enam pemanggil (4 posisional di test, 2 produksi) aman.
+- **Emoji `⚠️` pertama di `ui/`** (`grep -c '⚠'` = 0 sebelum commit ini). Test mengunci teks `"Perlu review manual"`, bukan emoji — variation selector `U+FE0F` bisa hilang diam-diam.
+
 ---
 
 ## 20. Kontrak Jarak & Tata Letak Baris KPI (Spacing Gate) — 2026-11-27

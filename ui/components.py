@@ -772,6 +772,17 @@ def render_comparison_card(result: Any) -> None:
     probs = getattr(result, "probabilities", [])
     lat = float(getattr(result, "inference_time_ms", getattr(result, "latency_ms", 0.0)) or 0.0)
 
+    # §19.12 review strip: a full-width rule, not a second badge card. Sits above
+    # render_prediction_badge so it never shares that grammar (left-accent box).
+    # Grammar of a separator: top/bottom hairline, zero border-left, zero radius.
+    if getattr(result, "needs_review", False):
+        review_strip_html = """
+        <div style="border-top: 1px solid #E2E8F0; border-bottom: 1px solid #E2E8F0; padding: 4px 0; margin: 4px 0; color: #9A3412; font-size: 0.85rem; font-weight: 500; text-align: center;">
+            \u26a0\ufe0f Perlu review manual: margin antar-kelas tipis
+        </div>
+        """
+        st.markdown(_clean_html(review_strip_html), unsafe_allow_html=True)
+
     with st.container():
         render_prediction_badge(disp_name, conf, pred_class)
 
