@@ -754,6 +754,25 @@ Hue amber Longberry **dipertahankan** (semantik kelas, bukan chrome UI) — argu
 
 ---
 
+### 19.11 Pemulihan Palet §19.2 atas Permintaan User — 2026-11-30
+
+**Status: AKTIF. §19.6 kembali berlaku penuh; varian pastel (`55fe29f`) SUPERSEDED.**
+
+- User menolak varian pastel + ink gelap dan meminta palet awal (pekat, ink putih) kembali. Restore dilakukan pada `ui/components.py` fungsi `render_kpi_metrics_bar` saja.
+- Palet aktif = tabel §19.2 persis: gradient `115deg` `#008572→#0071EF` / `#7047EB→#E50B6A` / `#BC5A00→#EC002B` / `#4E36E2→#7B55FF`, glow berwarna `0 8px 24px -4px rgba(stop1, 0.40)`.
+- Chrome: `border: 1px solid rgba(255, 255, 255, 0.20)`; chip ikon `background: rgba(255, 255, 255, 0.22)`, `color: #FFFFFF`.
+- Ink: `#FFFFFF` solid, 16 deklarasi. `text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45)` pada label/subtitle sebagai bagian palet (§19.1 butir 3: enhancement, bukan remedi WCAG).
+- Kontras putih tetap `4.557:1` terburuk (Engine stop2), `grandfathered` §19.3, ambang gate 4.5 bukan 4.8. Empat stop2 beku.
+
+**Pengecualian tercatat: gate ΔL DICABUT untuk blok KPI.**
+`dL*` palet ini `0.0006 / 0.0526 / 0.0000 / 0.1202` — tiga kartu bidang rata. Aturan "stop1 wajib digelapkan sampai dL >= 0.10" (`1ed2d79`) **tidak berlaku** pada palet ini; memakainya memerahkan tree sah 3 dari 4. Pemulihan ini pengecualian yang disetujui, bukan pelanggaran.
+
+**Bahasa rilis wajib:** "palet awal dipulihkan sesuai permintaan user; kedalaman visual datang dari hue kontras, bukan gradasi luminansi". Dilarang menulis "gradasi punya kedalaman" — `dL*` `0.0000` di kartu Kelas membuktikan sebaliknya.
+
+**Lock test yang dibalik** (`tests/test_ui_components.py::TestRenderKPI...test_render_kpi_metrics_bar_themed_colors`, sembilan item): 4 gradient, border putih-alpha, chip putih-alpha `0.22`, ink `#FFFFFF` count 16, allowlist `["#1E293B", "#FFFFFF"]`, `len(vals) == 17` tetap, `box-shadow`/`text-shadow` wajib ada, empat hex pekat wajib ada, empat hex pastel wajib absen.
+
+---
+
 ## 20. Kontrak Jarak & Tata Letak Baris KPI (Spacing Gate) — 2026-11-27
 
 ### 20.1 Masalah Terukur (bukan asumsi)
