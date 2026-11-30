@@ -1295,6 +1295,36 @@ class TestRelativeScoreNoteWiring(unittest.TestCase):
         self.assertNotIn(RELATIVE_SCORE_NOTE_SHORT, captions)
         self.assertIn("Skor relatif belum tersedia.", captions)
 
+    def test_note_constants_not_inlined_as_literals(self):
+        """One source per note: identifier counts, not literal counts.
+
+        Guards the copy path itself, not just the wiring. Without this, either
+        caption can be rewritten as a literal string (or the same caption emitted
+        twice) and every render-based wiring test above stays green -- the mock
+        only sees the argument of the call that happened to run.
+
+        Identifier counts, never `count(literal_text)`: splitting the string into
+        two adjacent literals is a legitimate reformat that changes no behaviour,
+        so a literal count would fail on correct code (same false-fail class we
+        dropped in Siklus A). `\b` boundaries matter too -- `_` is a word char, so
+        a bare `count("RELATIVE_SCORE_NOTE")` returns 5 by swallowing `_SHORT`.
+
+        Measured at 3146db5: SHORT 3 (def :78 + caption :520 + caption :617),
+        caption calls 2, FULL 2 (def :69 + bullet :1065).
+        """
+        import ui.components as components
+        source = pathlib.Path(components.__file__).read_text(encoding="utf-8")
+
+        short_words = re.findall(r"\bRELATIVE_SCORE_NOTE_SHORT\b", source)
+        self.assertEqual(len(short_words), 3,
+                         f"RELATIVE_SCORE_NOTE_SHORT muncul {len(short_words)}x, harus 3 (def + 2 caption)")
+        caption_calls = source.count("st.caption(RELATIVE_SCORE_NOTE_SHORT)")
+        self.assertEqual(caption_calls, 2,
+                         f"caption _SHORT {caption_calls}x, harus 2")
+        full_words = re.findall(r"\bRELATIVE_SCORE_NOTE\b", source)
+        self.assertEqual(len(full_words), 2,
+                         f"RELATIVE_SCORE_NOTE muncul {len(full_words)}x, harus 2 (def + bullet)")
+
     def test_methodology_bullet_has_no_hardcoded_copy(self):
         """Source-level guards: the bullet must not carry its own copy of the note.
 
