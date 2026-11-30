@@ -1,9 +1,9 @@
 """Data schemas and domain contracts for prediction outputs."""
 
 from dataclasses import dataclass
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
-from core.constants import REVIEW_THRESHOLD
+from core.constants import MARGIN_REVIEW_THRESHOLD, NUM_CLASSES
 
 
 @dataclass(frozen=True)
@@ -44,6 +44,50 @@ class ModelInferenceOutput:
         }
 
 
+def needs_review(
+    status: str,
+    margins: Optional[Tuple[float, ...]],
+    gap_threshold: float = MARGIN_REVIEW_THRESHOLD,
+) -> bool:
+    """
+    Pure review rule: flag a result when the top-1/top-2 OvR margin gap is not
+    wide enough to trust, or when no class cleared the decision boundary
+    (every margin <= 0, the out-of-distribution escape).
+
+    A missing margin vector means the caller had no decision values to judge
+    with (failed inference, or a result built without margins); that is never
+    flagged, never an exception. Non-flat or wrong-length vectors are a
+    programming error and raise ValueError.
+    """
+    if status != "ok" or margins is None:
+        return False
+    try:
+        seq = tuple(margins)
+    except TypeError as exc:
+        raise ValueError(
+            f"margins must be a flat sequence of {NUM_CLASSES} numbers, got {margins!r}"
+        ) from exc
+    # Reject nested / 2-D vectors (e.g. decision_function of shape (4, 1) or a
+    # batched (n, NUM_CLASSES) block) before any float() coercion can flatten them.
+    if any(getattr(v, "ndim", 0) != 0 for v in seq):
+        raise ValueError(
+            f"margins must be one-dimensional, got shape {getattr(margins, 'shape', None)}"
+        )
+    try:
+        values = tuple(float(v) for v in seq)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(
+            f"margins must be a flat sequence of {NUM_CLASSES} numbers, got {margins!r}"
+        ) from exc
+    if len(values) != NUM_CLASSES:
+        raise ValueError(
+            f"margins must contain exactly {NUM_CLASSES} values, got {len(values)}"
+        )
+    ranked = sorted(values, reverse=True)
+    gap = ranked[0] - ranked[1]
+    return gap <= gap_threshold or ranked[0] <= 0.0
+
+
 @dataclass(frozen=True)
 class PerModelResult:
     """
@@ -57,11 +101,15 @@ class PerModelResult:
     probabilities: Optional[Dict[str, float]]
     error_code: Optional[str]          # ARTIFACT_MISSING, ARTIFACT_INTEGRITY, INVALID_REQUEST, INFERENCE_ERROR
     latency_ms: Optional[float]
+    margins: Optional[Tuple[float, ...]] = None   # raw OvR decision_function values, flat, len == NUM_CLASSES
 
     @property
     def needs_review(self) -> bool:
-        """Computed property: True if status is ok and confidence is strictly below threshold."""
-        return self.status == "ok" and self.confidence is not None and self.confidence < REVIEW_THRESHOLD
+        """
+        Computed property: delegates to the module-level margin rule.
+        Confidence is no longer consulted; see core.constants.MARGIN_REVIEW_THRESHOLD.
+        """
+        return needs_review(self.status, self.margins)
 
     def to_dict(self) -> Dict[str, Any]:
         return {

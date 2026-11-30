@@ -65,7 +65,18 @@ MODEL_FEATURE_DIMS: Dict[str, int] = {
     "EfficientNet-B0": 1280,
 }
 
+# Deprecated: no longer read by PerModelResult.needs_review (B1 moved the
+# review rule to the OvR margin gap). Kept for external imports only
+# (core/__init__.py re-exports it); do not add new readers.
 REVIEW_THRESHOLD: float = 0.55
+
+# Review flag: top1-top2 OvR margin gap <= this value, or every margin <= 0.
+# Provenance: SVM decision_function over X_val/X_test, data 2026-07-05,
+# n=3200/model x 6 model-split slices. P5(gap) landed in 0.918-1.262 across
+# 18/18 slices (60-20-20, 70-15-15, 80-10-10); flag rate 3.50-6.00%,
+# accuracy of kept predictions >= 0.984. Calibrated on val, reported on test.
+# Inclusive comparison: a gap exactly at the threshold still flags review.
+MARGIN_REVIEW_THRESHOLD: float = 1.00
 
 # Parallel fan-out budget (decision D2: conditional, default OFF).
 # 3 workers x TORCH_NUM_THREADS=2 = 6 torch threads; on hosts with fewer cores

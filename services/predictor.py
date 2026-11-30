@@ -4,7 +4,7 @@ import logging
 import os
 import time
 from concurrent.futures import ThreadPoolExecutor
-from typing import Dict, List, Optional, Union
+from typing import Dict, List, Optional, Tuple, Union
 import numpy as np
 from PIL import Image
 
@@ -16,6 +16,7 @@ from core.constants import (
     ENABLE_PARALLEL,
     MAX_PARALLEL_WORKERS,
     MODEL_KEYS,
+    NUM_CLASSES,
 )
 from core.exceptions import (
     ArtifactContainmentError,
@@ -48,6 +49,21 @@ def _stable_softmax(decision_values: np.ndarray) -> np.ndarray:
     return exp_z / sum_exp
 
 
+def _margin_tuple(decision_values: np.ndarray) -> Tuple[float, ...]:
+    """
+    Flatten raw OvR decision margins at the boundary and enforce the contract
+    shape (NUM_CLASSES,). `np.ravel` alone is unsafe: a batched
+    decision_function of shape (n, NUM_CLASSES) would ravel into n*NUM_CLASSES
+    values and be silently accepted as one sample's margins.
+    """
+    values = tuple(float(v) for v in np.ravel(decision_values))
+    if len(values) != NUM_CLASSES:
+        raise ValueError(
+            f"decision_function must yield one margin per class ({NUM_CLASSES}), got {len(values)}"
+        )
+    return values
+
+
 def predict_single_model(
     image: Image.Image,
     model_name: str,
@@ -77,6 +93,7 @@ def predict_single_model(
 
     # 3. OvR decision margin -> softmax (bentuk skala, bukan probabilitas terkalibrasi)
     decision_margins = svm_classifier.decision_function(features)
+    margins = _margin_tuple(decision_margins)
     probabilities = _stable_softmax(decision_margins)
 
     end_time = time.perf_counter()
@@ -143,6 +160,7 @@ def _predict_one_model(
 
         features = extract_features(image, extractor)
         decision_margins = svm_classifier.decision_function(features)
+        margins = _margin_tuple(decision_margins)
         probabilities = _stable_softmax(decision_margins)
 
         lat_ms = (time.perf_counter() - start_model) * 1000.0
@@ -163,6 +181,7 @@ def _predict_one_model(
             probabilities=prob_dict,
             error_code=None,
             latency_ms=round(lat_ms, 2),
+            margins=margins,
         )
     except Exception as exc:
         lat_ms = (time.perf_counter() - start_model) * 1000.0

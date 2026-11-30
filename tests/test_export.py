@@ -22,15 +22,17 @@ class TestExportComparison(unittest.TestCase):
                     probabilities={"premium": 0.925, "defect": 0.025, "longberry": 0.025, "peaberry": 0.025},
                     error_code=None,
                     latency_ms=45.2,
+                    margins=(5.00, 0.20, 1.00, 0.50),
                 ),
                 PerModelResult(
                     model_key="ShuffleNetV2",
                     status="ok",
                     predicted_class="peaberry",
-                    confidence=0.5200,  # below 0.55 threshold -> needs_review=True
+                    confidence=0.5200,  # low confidence but wide margin gap -> not flagged
                     probabilities={"premium": 0.10, "defect": 0.10, "longberry": 0.28, "peaberry": 0.52},
                     error_code=None,
                     latency_ms=22.1,
+                    margins=(5.00, 0.20, 1.00, 0.50),
                 ),
                 PerModelResult(
                     model_key="EfficientNet-B0",
@@ -40,6 +42,7 @@ class TestExportComparison(unittest.TestCase):
                     probabilities=None,
                     error_code="ARTIFACT_INTEGRITY",
                     latency_ms=None,
+                    margins=None,
                 ),
             ],
             degraded=True,
@@ -74,12 +77,12 @@ class TestExportComparison(unittest.TestCase):
         self.assertEqual(rows[0]["error_code"], "")
         self.assertEqual(rows[0]["split_ratio"], "60-20-20")
 
-        # Row 2: ok, peaberry, confidence 0.52 < 0.55 -> needs_review True
+        # Row 2: ok, peaberry, confidence 0.52 but margin gap 4.80 -> not flagged
         self.assertEqual(rows[1]["model_key"], "ShuffleNetV2")
         self.assertEqual(rows[1]["status"], "ok")
         self.assertEqual(rows[1]["predicted_class"], "peaberry")
         self.assertEqual(rows[1]["confidence"], "0.5200")
-        self.assertEqual(rows[1]["needs_review"], "True")
+        self.assertEqual(rows[1]["needs_review"], "False")
         self.assertEqual(rows[1]["error_code"], "")
         self.assertEqual(rows[1]["split_ratio"], "60-20-20")
 
@@ -105,6 +108,68 @@ class TestExportComparison(unittest.TestCase):
         # Check no host path in json
         self.assertNotIn("/Users/", json_str)
         self.assertNotIn("/home/", json_str)
+
+        # needs_review travels through to_dict() as a real bool, not a string.
+        self.assertIs(data["models"][0]["needs_review"], False)
+        self.assertIs(data["models"][1]["needs_review"], False)
+        self.assertIs(data["models"][2]["needs_review"], False)
+
+
+class TestNeedsReviewTrueExports(unittest.TestCase):
+    """Export paths that must produce needs_review=True.
+
+    Without these, an implementation that hardcodes `return False` would pass
+    every other export assertion: the default fixtures are all False.
+    Confidence contradicts the margin gap on purpose.
+    """
+
+    def _comp_result(self, margins):
+        return ComparisonResult(
+            split_ratio="60-20-20",
+            models=[
+                PerModelResult(
+                    model_key="MobileNetV3-Small",
+                    status="ok",
+                    predicted_class="premium",
+                    confidence=0.9900,  # high confidence, flat margins -> must still flag
+                    probabilities={"premium": 0.99, "defect": 0.003, "longberry": 0.004, "peaberry": 0.003},
+                    error_code=None,
+                    latency_ms=41.0,
+                    margins=margins,
+                )
+            ],
+            degraded=False,
+            failed_count=0,
+            total_time_ms=41.0,
+        )
+
+    def test_csv_flags_flat_margins_as_true(self):
+        csv_str = export_comparison_to_csv(self._comp_result((0.10, 0.05, 2.0, 3.0)))
+        rows = list(csv.DictReader(io.StringIO(csv_str)))
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["confidence"], "0.9900")
+        self.assertEqual(rows[0]["needs_review"], "True")
+
+    def test_json_flags_flat_margins_as_true(self):
+        json_str = export_comparison_to_json(self._comp_result((0.10, 0.05, 2.0, 3.0)))
+        data = json.loads(json_str)
+        self.assertIs(data["models"][0]["needs_review"], True)
+
+    def test_csv_flags_all_negative_margins_as_true(self):
+        csv_str = export_comparison_to_csv(self._comp_result((-0.5, -1.0, -2.0, -3.0)))
+        rows = list(csv.DictReader(io.StringIO(csv_str)))
+        self.assertEqual(rows[0]["needs_review"], "True")
+
+    def test_json_flags_all_negative_margins_as_true(self):
+        json_str = export_comparison_to_json(self._comp_result((-0.5, -1.0, -2.0, -3.0)))
+        data = json.loads(json_str)
+        self.assertIs(data["models"][0]["needs_review"], True)
+
+    def test_csv_keeps_active_low_confidence_with_no_margins_false(self):
+        # margins=None: no decision values to judge with -> never flagged.
+        csv_str = export_comparison_to_csv(self._comp_result(None))
+        rows = list(csv.DictReader(io.StringIO(csv_str)))
+        self.assertEqual(rows[0]["needs_review"], "False")
 
 
 if __name__ == "__main__":
