@@ -573,6 +573,86 @@ class TestComparisonCardReviewStrip(unittest.TestCase):
     def _strips(self, blocks):
         return [block for block in blocks if self.STRIP_RE.search(block)]
 
+    # §19.12 / ARCHITECTURE.md:786 — modes that kill wrapping must never enter
+    # the strip style. Presence of `overflow-wrap` alone stays green while the
+    # property is dead: `white-space:nowrap` + `overflow-wrap:anywhere` measured
+    # 83px overflow in a 260px cell. Deny-list is what makes the assert bite.
+    #
+    # Six tokens, stored already normalized: `white-space`, `text-overflow`,
+    # `overflow:hidden`, `overflow-x:hidden`, `overflow-y:hidden`, `max-height`.
+    # `max-height` clips the second line (measured 18px vClip at 260px CSS);
+    # `overflow-y:hidden` is banned for its side effect, not for clipping --
+    # it forces computed `overflow-x` to `auto`, turning the strip into a
+    # horizontal scroll container, the class `overflow-x:hidden` already covers
+    # on the other axis. A spaced token (`"overflow: hidden"`) would let the
+    # minified form walk: the stylesheet itself writes `overflow-wrap:anywhere`.
+    WRAP_KILLERS = (
+        "white-space",
+        "text-overflow",
+        "overflow:hidden",
+        "overflow-x:hidden",
+        "overflow-y:hidden",
+        "max-height",
+    )
+
+    # Every mutation class the source gate must catch. The minified, uppercase,
+    # and tab-separated forms are the ones a spaced deny-list let through.
+    WRAP_MUTATIONS = (
+        ("M1 drop overflow-wrap", ""),
+        ("M2 white-space:nowrap", "overflow-wrap: anywhere;white-space:nowrap;"),
+        ("M3 overflow-x:hidden minified", "overflow-wrap: anywhere;overflow-x:hidden;"),
+        ("M4 text-overflow", "overflow-wrap: anywhere;text-overflow:ellipsis;"),
+        ("M5 overflow:hidden minified", "overflow-wrap: anywhere;overflow:hidden;"),
+        ("M6 OVERFLOW: HIDDEN", "overflow-wrap: anywhere;OVERFLOW: HIDDEN;"),
+        ("M7 overflow:\\thidden", "overflow-wrap: anywhere;overflow:\thidden;"),
+        ("M8' max-height:32px", "overflow-wrap: anywhere;max-height:32px;"),
+        ("M9 overflow-y:hidden", "overflow-wrap: anywhere;overflow-y:hidden;"),
+    )
+
+    @staticmethod
+    def _norm(css):
+        """Normalize for deny-list matching: collapse `\\s+`, lowercase.
+
+        Widening only -- normalization can never redden a legitimate strip; it
+        only makes minified (`overflow:hidden`) and uppercase (`OVERFLOW:
+        HIDDEN`) forms visible. Presence is normalized by the same rule, so the
+        strip's own `overflow-wrap: anywhere` (spaced in source) matches the
+        normalized needle and a legit tree never false-fails.
+
+        BOUNDARY, stated so this is never read as complete: `overflow:/*x*/hidden`
+        and `white\\2d space` survive normalization -- comment-split and
+        CSS-escaped declarations need a tokenizer, not a regex. Those are
+        carried by A6 DOM geometry (`strip.scrollWidth == strip.clientWidth`,
+        `stMain.scrollWidth == clientWidth`), outside this repo.
+        """
+        return re.sub(r"\s+", "", css).lower()
+
+    def _assert_wrap_contract(self, strip):
+        """Wrap contract, source layer: presence + six-token deny-list.
+
+        Layer 2 (DOM geometry: `strip.scrollWidth == strip.clientWidth` and
+        `stMain.scrollWidth == clientWidth` with unbreakable token content) lives
+        in A6 outside the repo -- there is no browser dep in `tests/`. Stated
+        explicitly so this assert is never read as geometry proof.
+        """
+        norm = self._norm(strip)
+        self.assertIn("overflow-wrap:anywhere", norm)
+        for killer in self.WRAP_KILLERS:
+            self.assertNotIn(killer, norm, killer)
+
+    def test_known_mutations_are_caught(self):
+        """Nine source mutations, nine FAILs -- minified/uppercase/tab included."""
+        strip = self._strips(self._render_blocks(self._flagged()))[0]
+        self._assert_wrap_contract(strip)
+        needle = "overflow-wrap: anywhere;"
+        self.assertEqual(strip.count(needle), 1)
+        for label, replacement in self.WRAP_MUTATIONS:
+            with self.subTest(mutation=label):
+                mutated = strip.replace(needle, replacement, 1)
+                self.assertNotEqual(mutated, strip, label)
+                with self.assertRaises(AssertionError, msg=label):
+                    self._assert_wrap_contract(mutated)
+
     def _flagged(self, **overrides):
         kwargs = dict(
             model_name="ShuffleNetV2",
@@ -593,6 +673,7 @@ class TestComparisonCardReviewStrip(unittest.TestCase):
         self.assertEqual(len(strips), 1)
         strip = strips[0]
         self.assertGreater(len(strip), 0)
+        self._assert_wrap_contract(strip)
         self.assertNotIn("\n", strip)
         self.assertNotIn("border-left", strip)
         self.assertNotIn("border-radius", strip)
@@ -678,21 +759,27 @@ class TestComparisonCardReviewStrip(unittest.TestCase):
         self.assertEqual(strips, [])
 
     def test_review_strip_survives_bad_margin_shape(self):
-        """Wrong-length margins -> ValueError swallowed to a warning, no crash, zero strip."""
+        """Wrong-length margins -> degraded strip, not a silent clean card.
+
+        The rule could not be evaluated, so the card must say so in pixels:
+        one strip, copy "review tidak tersedia", one warning line.
+        """
         result = self._NoReviewAttr((1.0, 2.0))                    # shape error
         with self.assertLogs(level="WARNING") as logs:
             strips = self._strips(self._render_blocks(result))
-        self.assertEqual(strips, [])
+        self.assertEqual(len(strips), 1)
+        self.assertIn("review tidak tersedia", strips[0])
+        self._assert_wrap_contract(strips[0])
         joined = "\n".join(logs.output)
         self.assertIn("derivation failed", joined)
 
     def test_review_derive_degrades_loudly_when_rule_symbol_missing(self):
-        """ImportError fallback (`needs_review = None`) must degrade *loudly*.
+        """ImportError fallback (`needs_review = None`) degrades VISIBLY.
 
         Locks the audited property: the fallback may not be a falsy stub that
-        returns False and looks like a clean answer. If the rule symbol is not
-        callable, a warning naming the derivation failure must be emitted, and
-        the renderer must still not crash.
+        returns False and looks like a clean answer, and it may not drop the
+        warning into the log while the card renders clean. The degraded strip
+        is the user-facing carrier; one log line names both facts.
         """
         import ui.components as components
 
@@ -700,10 +787,40 @@ class TestComparisonCardReviewStrip(unittest.TestCase):
         with patch.object(components, "needs_review", None):
             with self.assertLogs(level="WARNING") as logs:
                 strips = self._strips(self._render_blocks(result))
-        self.assertEqual(strips, [])
+        self.assertEqual(len(strips), 1)
+        self.assertIn("review tidak tersedia", strips[0])
+        self._assert_wrap_contract(strips[0])
         joined = "\n".join(logs.output)
         self.assertIn("needs_review absent", joined)
         self.assertIn("derivation failed", joined)
+
+    def test_review_strip_renders_at_most_once_on_every_source(self):
+        """One invariant across the three sources: attr, derive, degraded."""
+        import numpy as np
+
+        attr_flagged = self._flagged()                     # attr source
+        derived = self._NoReviewAttr((0.35, -1.48, -0.27, -0.62))   # derive source
+        non_scalar = self._flagged()                       # degraded source
+        non_scalar.needs_review = np.array([True, False])
+
+        self.assertEqual(len(self._strips(self._render_blocks(attr_flagged))), 1)
+        for label, result in (("derive", derived), ("degraded", non_scalar)):
+            with self.subTest(source=label):
+                with self.assertLogs(level="WARNING"):
+                    strips = self._strips(self._render_blocks(result))
+                self.assertEqual(len(strips), 1, f"{label}: expected exactly one strip")
+
+    def test_non_scalar_needs_review_never_raises_and_never_looks_clean(self):
+        """F4b: `np.array` raises on truth-test; the renderer must not leak it."""
+        import numpy as np
+
+        result = self._flagged()
+        result.needs_review = np.array([True, False])
+        with self.assertLogs(level="WARNING") as logs:
+            strips = self._strips(self._render_blocks(result))
+        self.assertEqual(len(strips), 1)
+        self.assertIn("review tidak tersedia", strips[0])
+        self.assertIn("not bool", "\n".join(logs.output))
 
     def test_import_fallback_keeps_rule_symbol_none(self):
         """Source tripwire: the ImportError fallback must stay `needs_review = None`.

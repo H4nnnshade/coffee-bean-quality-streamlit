@@ -777,27 +777,54 @@ def render_comparison_card(result: Any) -> None:
     # render_prediction_badge so it never shares that grammar (left-accent box).
     # Grammar of a separator: top/bottom hairline, zero border-left, zero radius.
     #
-    # Fail-CLOSED. An object without the attribute must not silently lose the
-    # warning: derive from margins via the single core rule, never re-implement
-    # it. A shape/margin error is swallowed to a warning because one cosmetic
-    # strip must not take the whole page down.
+    # One invariant: at most ONE strip per card, from exactly one of three
+    # sources -- `attr` (the result states it), `derive` (margins via the single
+    # core rule, never re-implemented), `degraded` (the rule could not be
+    # evaluated at all). The branches are exclusive by construction, so a
+    # refactor cannot render two strips and tell two stories about one card.
+    #
+    # `degraded` renders a VISIBLE strip, not just a log line: a card that must
+    # be flagged may not render identically to a clean card. Both strips share
+    # the same hue (#9A3412), so the copy is the only carrier of the different
+    # meaning -- "margin tipis" is a verdict, "aturan tidak tersedia" is not.
+    #
+    # A non-bool answer (np.array raises on truth-test, or any duck-typed
+    # object) never raises here and never falls through to the clean path.
     review = getattr(result, "needs_review", None)
-    if review is None:
-        logging.warning(
-            "needs_review absent on %s; deriving from margins", type(result).__name__
+    strip_text = None
+    if isinstance(review, bool):
+        strip_text = (
+            "\u26a0\ufe0f Perlu review manual: margin antar-kelas tipis" if review else None
         )
+    elif review is None:
         try:
-            review = needs_review(status, getattr(result, "margins", None))
-        except (TypeError, ValueError) as exc:
+            flagged = bool(needs_review(status, getattr(result, "margins", None)))
             logging.warning(
-                "needs_review derivation failed on %s: %s", type(result).__name__, exc
+                "needs_review absent on %s; derived=%s",
+                type(result).__name__, flagged,
             )
-            review = False
-    if review:
-        review_strip_html = """
-        <div style="border-top: 1px solid #E2E8F0; border-bottom: 1px solid #E2E8F0; padding: 4px 0; margin: 4px 0; color: #9A3412; font-size: 0.85rem; font-weight: 500; text-align: center;">
-            \u26a0\ufe0f Perlu review manual: margin antar-kelas tipis
-        </div>
+            strip_text = (
+                "\u26a0\ufe0f Perlu review manual: margin antar-kelas tipis"
+                if flagged else None
+            )
+        except (TypeError, ValueError) as exc:
+            # One line per card, both facts: the attribute was absent AND the
+            # derivation failed. The strip below is what the user sees.
+            logging.warning(
+                "needs_review absent on %s; derivation failed: %s",
+                type(result).__name__, exc,
+            )
+            strip_text = "\u26a0\ufe0f Aturan review tidak tersedia \u2014 periksa manual"
+    else:
+        logging.warning(
+            "needs_review not bool on %s (%s); rendering degraded strip",
+            type(result).__name__, type(review).__name__,
+        )
+        strip_text = "\u26a0\ufe0f Aturan review tidak tersedia \u2014 periksa manual"
+
+    if strip_text:
+        review_strip_html = f"""
+        <div style="border-top: 1px solid #E2E8F0; border-bottom: 1px solid #E2E8F0; padding: 4px 0; margin: 4px 0; color: #9A3412; font-size: 0.85rem; font-weight: 500; text-align: center; overflow-wrap: anywhere;">{strip_text}</div>
         """
         st.markdown(_clean_html(review_strip_html), unsafe_allow_html=True)
 
