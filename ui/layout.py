@@ -362,9 +362,9 @@ def setup_page_config() -> None:
         overflow-wrap: anywhere !important;
     }
 
-    /* Full-bleed footer guard: `50vw` negative margins can exceed this scroll
-       container by one classic-scrollbar width. `clip` discards that excess
-       without creating a scroll container, so `scrollLeft` stays 0. */
+    /* Horizontal clip on the scroll container is a safety net only: the footer
+       is a `width: 100%` card, so nothing is meant to overflow. `clip` discards
+       excess without creating a scroll container, so `scrollLeft` stays 0. */
     section[data-testid="stMain"] {
         overflow-x: clip !important;
         overflow-y: auto !important;
@@ -465,30 +465,28 @@ def render_sidebar() -> str:
 
 
 def render_footer() -> None:
-    """Render the product footer on a full-bleed dark slate surface (#1E293B).
+    """Render the product footer as a silver panel sized to the content column.
 
-    Ink, both computed on #1E293B, not assumed: `#FFFFFF` primary 14.63:1,
-    `#CBD5E1` secondary 9.85:1. No slate-500/slate-900 ink survives here --
-    both are sub-AA on this surface. The old grey markdown rule is gone: the
-    divider is a `border-top` on the wrapper, so no light band can straddle
-    the band.
+    Geometry: the band is a card (`width: 100%`) inside the centered
+    `.block-container`. It carries no viewport-unit offset at all, so there is
+    no offset that can miss the container when the sidebar opens, the page
+    zooms, or a classic scrollbar appears. The `overflow-x: clip` rule on
+    `stMain` stays as a safety net, not as the thing holding the band together.
 
-    Full-bleed uses `calc(50% - 50vw)` margins. `100vw` counts a classic
-    (non-overlay) scrollbar while the scroll container does not, so the band
-    can exceed `section[data-testid="stMain"]` by one scrollbar width. The
-    `overflow-x: clip` rule in the stylesheet swallows that excess: `clip`
-    keeps the excess unreachable (`scrollLeft` stays 0) without turning the
-    element into a scroll container the way `hidden` would.
+    Ink is measured on the worst gradient stop (`#C0C0C0`), not assumed:
+    `#0F172A` primary 9.81:1, `#334155` secondary 5.69:1. Light ink is sub-AA
+    on silver (`#FFFFFF` 1.82:1, `#CBD5E1` 1.23:1) and is banned here. The
+    divider is a border on the wrapper, never a markdown rule.
     """
     footer_html = f"""
-    <div style="background: #1E293B;border-top: 1px solid rgba(148, 163, 184, 0.28);margin-left: calc(50% - 50vw);margin-right: calc(50% - 50vw);padding: 18px clamp(12px, 4vw, 24px) 14px clamp(12px, 4vw, 24px);text-align: center;color: #CBD5E1;font-size: 0.80rem;display: flex;flex-direction: column;gap: 6px;align-items: center;">
-        <div style="display: flex;align-items: center;justify-content: center;flex-wrap: wrap;gap: 8px;font-weight: 700;color: #FFFFFF;">
+    <div style="width: 100%;box-sizing: border-box;background: linear-gradient(135deg, #E8EDF3 0%, #C0C0C0 100%);border-top: 1px solid #B4BAC4;border-right: 1px solid #B4BAC4;border-bottom: 1px solid #B4BAC4;border-left: 1px solid #B4BAC4;border-radius: 14px;box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);margin: 18px 0 0 0;padding: 18px clamp(12px, 4vw, 24px) 14px clamp(12px, 4vw, 24px);text-align: center;color: #334155;font-size: 0.80rem;display: flex;flex-direction: column;gap: 6px;align-items: center;">
+        <div style="display: flex;align-items: center;justify-content: center;flex-wrap: wrap;gap: 8px;font-weight: 700;color: #0F172A;">
             <div style="width: 20px;height: 20px;flex-shrink: 0;display: inline-flex;align-items: center;justify-content: center;">{SVG_ICONS["logo"]}</div>
-            <span style="color: #FFFFFF;">Arabica Vision AI Studio</span>
-            <span style="color: #CBD5E1;">•</span>
-            <span style="font-weight: 500;color: #CBD5E1;">Multi-Backbone Transfer Learning Engine</span>
+            <span style="color: #0F172A;">Arabica Vision AI Studio</span>
+            <span style="color: #334155;">•</span>
+            <span style="font-weight: 500;color: #334155;">Multi-Backbone Transfer Learning Engine</span>
         </div>
-        <span style="font-size: 0.72rem;color: #CBD5E1;font-family: 'JetBrains Mono', monospace;">PyTorch 2.0 • Scikit-Learn • Streamlit • Altair Graphics • Zero Memory Leak</span>
+        <span style="font-size: 0.72rem;color: #334155;font-family: 'JetBrains Mono', monospace;">PyTorch 2.0 • Scikit-Learn • Streamlit • Altair Graphics • Zero Memory Leak</span>
     </div>
     """
     st.markdown(_clean_html(footer_html), unsafe_allow_html=True)

@@ -1877,7 +1877,61 @@ Jarak kartu `16 → 0` adalah penyakit asli §20.2 poin 1 yang memicu seluruh si
 - [x] **6k klip & kompositing lanjutan (§20.11.14) — MENDARAT di commit ini:** gigi wajib, semuanya dengan `739.3 / 801.9 / 62.7` dan `h 104x4` diam: `BASE` PASS sembilan lebar; daun `DoD Strict` `clip-path: inset(50%)` -> FAIL `lapisan cat di rantai: div:clip-path=inset(50%)`; `backdrop-filter: blur(20px)` di daun -> FAIL `div:backdrop=blur(20px)`; `mask-image` di daun -> FAIL `div:mask=...`; `clip-path` di pembungkus daun -> FAIL lewat 6g (`kontras 1.046` + `muka kartu bukan token 18`), `corners_same=False`, membuktikan rantai 6k tidak bocor ke kartu; bentuk numerik 6j dibuktikan gigi `opacity: ''` dan `opacity: 1.0` -> PASS (string compare false-fail, `parseFloat` bersih); restore -> PASS. `display:none` tetap merah lewat kontras (`1.131`), bukan jalur `titik latar di luar kanvas`.
 - [ ] `BARE` tidak ada di suite mana pun.
 
-## 21. Footer Abu Gelap (`ui/layout.py::render_footer`) — 2026-11-30
+## 21. Footer Silver (`ui/layout.py::render_footer`) — rev. 2026-12-04
+
+**Permintaan user:** permukaan footer jadi **silver**; dan footer **terpotong / tidak penuh** saat zoom, minimize, atau sidebar dibuka.
+
+**Cacat geometri terukur (@padolo):** `margin-left/right: calc(50% - 50vw)` mengukur `50%` terhadap `.block-container` (max 1320px, di-center di dalam `stMain`) tetapi `50vw` terhadap **layout viewport**. Posisi tepi kiri band = `cbLeft + cbW/2 - vw/2`, yang bernilai 0 **hanya** bila pusat container == pusat viewport. Sidebar terbuka, zoom, dan scrollbar klasik menggeser pusat itu → band melewati tepi kanan → `overflow-x: clip` di `stMain` memotongnya **tanpa jejak**. Clip adalah penambal gejala, bukan fix.
+
+**Keputusan geometri: (a) card, bukan (b) fixed.** Full-bleed edge-to-edge di dalam `.block-container` yang di-center **tidak bisa** dilakukan tanpa satuan viewport; setiap bentuk `vw` mengulang cacat yang sama. Jadi:
+
+- Band = kartu selebar konten: `width: 100%`, `box-sizing: border-box`, `border-radius: 14px`, `border: 1px solid #B4BAC4`, `box-shadow: 0 1px 3px rgba(15,23,42,.06)`, `margin: 18px 0 0 0`.
+- **Dilarang** di badan `render_footer`: `calc(50% - 50vw)`, `100vw`, `position: fixed`, `position: absolute`, negatif `margin-left/right`.
+- Konsekuensi yang diterima: di viewport lebar ada gutter halaman di kiri/kanan band. Itu **disengaja** — band terbaca sebagai panel, simetris di setiap kondisi, tidak bisa terpotong.
+- Opsi (b) `position: fixed; inset-inline: 0; bottom: 0` ditolak: band menduduki viewport permanen, butuh `padding-bottom` di `stMain` >= tinggi band, dan menutupi widget terakhir saat viewport pendek (minimize).
+- Klip `overflow-x: clip` pada `stMain` **tetap dipertahankan** sebagai jaring pengaman, bukan lagi sebagai penopang geometri.
+
+**Token silver — TERDAFTAR, bukan literal lepas.** Klaim "literal lokal adalah satu-satunya sumber" DICABUT (@banggapupa benar: `grep -c 'E8EDF3|C0C0C0|B4BAC4' tokens.json DESIGN.md theme.css` = `0 0 0`). Lima token wajib masuk `tokens.json` (grup `color.footer.*`, format DTCG: `colorSpace`/`components`/`hex`) **dan** baris `colors:` di `DESIGN.md`:
+
+| token | hex | peran |
+|---|---|---|
+| `color.footer.surface-stop-light` | `#E8EDF3` | ujung terang gradien |
+| `color.footer.surface` | `#C0C0C0` | silver acuan = ujung terburuk kontras |
+| `color.footer.divider` | `#B4BAC4` | `border-top` wrapper |
+| `color.footer.ink-primary` | `#0F172A` | tinta utama |
+| `color.footer.ink-secondary` | `#334155` | tinta sekunder / tech-stack |
+
+`ui/layout.py` tetap menulis hex literal (Streamlit tidak punya jalur CSS-var yang lolos tripwire), jadi satu-satunya penjaga kesetaraan token↔kode adalah test: **guard 7** membaca `tokens.json`, dan setiap hex footer di markup wajib sama persis dengan nilai token. Drift nilai = FAIL, bukan sekadar terlihat.
+
+- Permukaan: `linear-gradient(135deg, #E8EDF3 0%, #C0C0C0 100%)`. `#C0C0C0` = silver acuan; `#E8EDF3` = ujung terang agar tidak kelabu. Uji kontras wajib memakai **ujung terburuk** = `#C0C0C0`.
+- Tinta primer: `#0F172A` = **9.81:1** di `#C0C0C0` (15.17:1 di `#E8EDF3`).
+- Tinta sekunder: `#334155` = **5.69:1** di `#C0C0C0` (8.80:1 di `#E8EDF3`). Baris tech-stack `0.72rem` masih di atas AA 4.5:1 tanpa sisa tipis.
+- Garis pemisah: `border-top: 1px solid #B4BAC4` pada wrapper — bukan elemen `<hr>`.
+
+**Daftar larangan dibalik, bukan dihapus.** Di permukaan terang, tinta gelap jadi wajib dan tinta terang jadi sub-AA: `#FFFFFF` (**1.82:1** di `#C0C0C0`), `#CBD5E1` (**1.23:1**), `#1E293B` (**8.04:1** — lolos, tapi dilarang karena ia permukaan/permukaan-lama; memakai dua permukaan gelap-terang dalam satu band membuat spesifikasi kontras punya dua kebenaran). `#94A3B8` tetap dilarang lewat registri `STALE_HEX`, bukan lewat kontras (di sini ia 2.9:1, jadi dua alasan bertumpuk — daftar larangan tetap ditulis per-alasan).
+
+**Guard sumber (`tests/test_footer_contrast.py`, direvisi — bukan ditambah):**
+1. satu blok `st.markdown` saja; markup tetap satu baris (`_clean_html`).
+2. `linear-gradient(135deg, #E8EDF3 0%, #C0C0C0 100%)` tepat satu kali; tidak ada `background: #1E293B`.
+3. `calc(50% - 50vw)` dan `100vw` **nol kemunculan**, `position: fixed`/`absolute` nol di badan fungsi; `border-radius: 14px` hadir.
+4. `border-top: 1px solid #B4BAC4` tepat satu kali; nol `st.markdown("---")` di badan fungsi (dibaca dari source).
+5. tinta `#FFFFFF`, `#CBD5E1`, `#1E293B` nol di markup; `#94A3B8` tetap dirakit `"#" + "94A3B8"` agar tidak memicu tripwire repo.
+6. kontras dihitung `ratio()` lokal untuk **kedua** tinta × **kedua** ujung gradien, minimum `>= 4.5:1`.
+7. **kesetaraan token:** lima hex footer dibaca dari `tokens.json`; setiap kemunculan di markup wrapper wajib identik dengan token. Token hilang atau hex menyimpang = FAIL (menutup celah "literal lepas").
+8. `INK_DECL` menangkap `(?:-webkit-)?text-fill-color` juga — lookbehind `(?<![-\w])` saja membiarkan `-webkit-text-fill-color` lolos dari extractor (nol kejadian sekarang, tapi itu jalan masuk).
+9. **matrix mutasi wajib CAUGHT** sebelum APPROVED: C1 deklarasi `width` duplikat, C2 `width: calc(...)` + fek bantalan, C3 `margin-inline` negatif, C4 `transform: translateX`, C5 `position`, C9 `box-sizing: content-box`, C11 `margin-inline-end` asimetris, C13 drift `padding`. Gate yang tidak pernah dipaksa merah bukan gate — baseline `violations=0` dikutip **sebelum** mutasi, bukan sesudah.
+
+**Gate DOM (baru, wajib — sumber tidak membuktikan geometri):** `tests/test_footer_geometry.py` atau harness CDP milik @dorowani. Ukur `getBoundingClientRect()` band dan `.block-container`:
+- `|band.left - cb.left| <= 1` dan `|band.right - cb.right| <= 1` (band selebar konten, bukan selebar viewport).
+- `|band.left - (doc.documentElement.clientWidth - band.right)| <= 1` (simetris; `clientWidth`, **bukan** `innerWidth`).
+- `stMain.scrollWidth == stMain.clientWidth` (nol scroll horizontal).
+- Matriks wajib: sidebar buka/tutup × zoom 150%/80% × lebar 1440/1024/800/390. Assert `scrollWidth` saja **tidak sah** — `overflow-x: clip` membuatnya hijau walau band terpotong.
+
+**Batas lapisan (disebut, bukan diklaim tertutup):** guard membaca slice source `render_footer` + blok markup-nya. Regresi lewat aturan CSS global di `theme.css`/stylesheet tidak tersentuh. `padding` shorthand memuat `clamp(..., 4vw, ...)` tapi itu properti interior yang sah — ia sengaja tidak masuk daftar properti geometri yang dipindai; alasan ini ditulis di test supaya audit berikutnya tidak membuka debat yang sama.
+
+**Larangan lama yang tetap berlaku:** (1) `st.markdown("---")` di `render_footer` dilarang (Streamlit merender `<hr>` sebagai container terpisah, negatif-margin tidak menutupinya). (2) Tinta terang (`#FFFFFF`, `#CBD5E1`) sub-AA di silver. (3) `#94A3B8` dilarang lewat registri repo-wide.
+
+### 21.0 Riwayat: spesifikasi abu gelap (USANG, digantikan di atas) — 2026-11-30
 
 **Permintaan user:** footer hitam + teks putih, lalu direvisi ke **abu gelap**.
 
