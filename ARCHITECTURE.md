@@ -1878,7 +1878,48 @@ Jarak kartu `16 → 0` adalah penyakit asli §20.2 poin 1 yang memicu seluruh si
 - [x] **6k klip & kompositing lanjutan (§20.11.14) — MENDARAT di commit ini:** gigi wajib, semuanya dengan `739.3 / 801.9 / 62.7` dan `h 104x4` diam: `BASE` PASS sembilan lebar; daun `DoD Strict` `clip-path: inset(50%)` -> FAIL `lapisan cat di rantai: div:clip-path=inset(50%)`; `backdrop-filter: blur(20px)` di daun -> FAIL `div:backdrop=blur(20px)`; `mask-image` di daun -> FAIL `div:mask=...`; `clip-path` di pembungkus daun -> FAIL lewat 6g (`kontras 1.046` + `muka kartu bukan token 18`), `corners_same=False`, membuktikan rantai 6k tidak bocor ke kartu; bentuk numerik 6j dibuktikan gigi `opacity: ''` dan `opacity: 1.0` -> PASS (string compare false-fail, `parseFloat` bersih); restore -> PASS. `display:none` tetap merah lewat kontras (`1.131`), bukan jalur `titik latar di luar kanvas`.
 - [ ] `BARE` tidak ada di suite mana pun.
 
-## 21. Footer Silver (`ui/layout.py::render_footer`) — rev. 2026-12-04
+## 21b. Footer Tanpa Permukaan (`ui/layout.py::render_footer`) — rev. 2026-12-04c
+
+**Permintaan user:** "kembalikan yang tanpa warna". Band berwarna dicabut; footer kembali polos di atas permukaan halaman.
+
+**Keputusan: opsi B, bukan revert ke `9243fbb^`.** Revert literal (opsi A) menghapus `tests/test_footer_contrast.py` — file itu **dilahirkan** `9243fbb` (`git log --diff-filter=A`), jadi A = `168 → 152` test dengan **nol merah**. Sinyal hilang tanpa jejak, dan `CONTRAST_BANNED` (`#CBD5E1` sub-AA sebagai tinta) satu-satunya yang menjaga ikut lenyap. Jadi: bentuk polos, gate tetap hidup.
+
+**Yang dibuang dari wrapper:** `background`, `border-radius`, `box-shadow`, `border-right`, `border-bottom`, `border-left`. **Yang dipertahankan:** `width: 100%`, `box-sizing: border-box`, `margin: 18px 0 0 0`, dan **satu** `border-top: 1px solid #E2E8F0` sebagai pemisah. Nol `st.markdown("---")` / `<hr>` — Streamlit merendernya sebagai container terpisah sehingga garis melintang di luar wrapper. Geometri tidak berubah: nol `vw`/`calc` di **properti tepi**, nol nilai negatif, nol `position`/`transform`. `padding` memuat `4vw` di dalam `clamp(12px, 4vw, 24px)` yang dibatasi 12–24px sehingga tidak bisa menggerakkan tepi, dan nilainya dipatok eksak di allowlist — terukur `dL=dR=0` di 390 dan 1440.
+
+**Permukaan = tidak ada.** Rantai ancestor footer sampai `HTML` seluruhnya `rgba(0,0,0,0)`; latar efektif berhenti di `rgb(248, 250, 252)` = `#F8FAFC`. Karena itu pembagi kontras **bukan** konstanta karangan di test, melainkan token `footer.anchor-surface`. Tanpa itu, uji kontras mengulang kelas "literal lepas" yang sudah dicabut di §21.
+
+**Token (grup `color.footer.*`, 4 peran — turun dari 5):**
+
+| token | hex | peran |
+|---|---|---|
+| `color.footer.anchor-surface` | `#F8FAFC` | pembagi kontras terukur, bukan asumsi |
+| `color.footer.divider` | `#E2E8F0` | hairline `border-top` |
+| `color.footer.ink-primary` | `#0F172A` | tinta utama |
+| `color.footer.ink-secondary` | `#475569` | tinta sekunder / tech-stack |
+
+Tiga token silver (`surface-stop-light`, `surface`, dan `divider #B4BAC4`) **dihapus** dari `tokens.json` + `DESIGN.md` — kalau dibiarkan, mereka yatim dan guard token↔markup merah.
+
+**Tinta `#64748B` dilarang di footer, walau lolos AA.** Terukur di `#F8FAFC` = **4.55:1**, margin 0.05 di atas 4.5; di `#F1F5F9` jatuh ke **4.34:1** (gagal). Lantai yang dipakai adalah lantai repo **4.8** (§19.3), bukan 4.5, sehingga `#64748B` gagal lantai dan `#475569` (**7.24:1**) lolos dengan margin. `#CBD5E1` = **1.42:1** — tetap dilarang sebagai tinta, tetap boleh sebagai glyph pemisah (`tests/test_dropzone_a11y_tripwires.py:211` entri exempt, bukan izin tinta).
+
+**Gate (`tests/test_footer_contrast.py`, direvisi di tempat — bukan dihapus, bukan file baru):**
+1. satu blok `st.markdown`; nol `st.markdown("---")` di badan fungsi.
+2. allowlist deklarasi eksak: duplikat properti = FAIL, properti di luar allowlist = FAIL, drift nilai = FAIL.
+3. deny-list permukaan — **keluarga, bukan nama tunggal**: deklarasi FAIL bila (a) properti ∈ `SURFACE_PROPS_FROZEN`, 11 nama: `background`, `background-color`, `background-image`, `box-shadow`, `border-radius`, `border`, `border-right`, `border-bottom`, `border-left`, `filter`, `opacity`; atau (b) properti berawalan `border` dan bukan `border-top` — menutup `border-block-start`, `border-block-end`, `border-inline-start`, `border-inline-end`; atau (c) properti berawalan `outline`. Berlaku di **setiap** atribut `style` dalam blok, bukan hanya wrapper — terukur: `background: #E8EDF3` di baris brand, `box-shadow`+`border-radius` di logo, dan `border-left` di span teknis semuanya lolos 17/17 saat pemindai hanya membaca `style` pertama; `outline: 3px solid #0F172A` dan `border-block-start: 3px solid #0F172A` di `style[2]` lolos `20 passed`. Pemindai wajib `findall` atas seluruh `style="..."`, dengan indeks **dan** nama properti di pesan gagal.
+4. geometri — **berlaku di setiap atribut `style` dalam blok**, bukan hanya properti tepi wrapper: nol `vw`/`vh` di nilai mana pun kecuali **satu** deklarasi `padding` wrapper yang dipatok eksak `18px clamp(12px, 4vw, 24px) 14px clamp(12px, 4vw, 24px)` (dijepit 12–24px sehingga tidak bisa menggerakkan tepi); nol `calc(`/`var(`; nol angka negatif; nol `position`/`transform`/`translate`/`top`/`right`/`bottom`/`left`/`inset`; `box-sizing` hanya `border-box`; `width`/`max-width`/`min-width` boleh di elemen dalam hanya sebagai panjang tetap non-viewport (`width: 20px` di logo, satu-satunya lebar dalam yang sah) atau `100%`; `margin*` hanya di wrapper (`margin: 18px 0 0 0`, dipatok eksak) dan nol di elemen dalam. Larangan `width` total di elemen dalam **tidak dipakai**: markup shipped memuat `width: 20px`, jadi aturan itu false-fail pada blok baseline. Alasan cakupan lintas-`style`: `width: 140vw` di baris brand lolos `20 passed`, lalu `stMain` 1723/1429 di 1440 dan 468/390 di 390 — teks terpotong kiri dan kanan tanpa scrollbar; satu-satunya yang menangkapnya harness DOM (`stMain.scrollWidth == clientWidth`).
+5. `border-top: 1px solid #E2E8F0` tepat satu kali.
+6. kontras dihitung untuk kedua tinta terhadap `anchor-surface` token, lantai **4.8**; gigi: `#64748B` wajib terukur `< 4.8`, `#CBD5E1` wajib `< 4.5`.
+7. guard token: 4 peran dibaca dari `tokens.json`; setiap hex di **semua** atribut `style` dalam blok wajib identik dengan token — bukan hanya `style` pertama.
+8. matriks mutasi permanen — satu daftar, di butir 10. Angka 10 sudah tidak berlaku; jangan ditulis dua kali.
+9. `overflow-x: clip` di `stMain` **tetap ada**, tapi bukan klaim "tidak membuat scroll container". Terukur: `overflow-y: auto` di baris berikutnya memaksa pasangan sumbu, computed `overflow-x` jatuh ke `hidden`, `main.scrollLeft = 240` terbaca — `stMain` **adalah** scroll container horizontal tanpa scrollbar. Terkontrol di halaman yang sama: `clip`+`visible` → `clip`, scrollLeft 0; `clip`+`auto` → `hidden`, scrollLeft 150; `clip`+`clip` → `clip`, scrollLeft 0. Perannya klip tanpa scrollbar terlihat, bukan nol peran. Mengubah ke `overflow: clip` di kedua sumbu = backlog **A8**, butuh probe scroll vertikal + sticky dulu.
+10. matriks mutasi permanen naik 10 → 14: D1–D10 tetap, tambah **P8** `width: 140vw` di `style[1]`, **P9** `border-block-start: 3px solid #0F172A` di `style[2]`, **P10** `outline: 3px solid #0F172A` di `style[2]`, **P11** `margin-inline: -200px` di `style[1]` — keempatnya wajib CAUGHT. Satu daftar saja: `def test_` 20 → 22 (satu test prefix-keluarga, satu test matriks P8–P11), suite 172 → 174.
+
+**Peran divider (`#E2E8F0`, 1.178:1) — dekoratif, exempt.** Garis itu bukan pembawa informasi; SC 1.4.11 mengecualikan informasi visual yang tidak diperlukan untuk memahami konten, jadi 1.178:1 sah dan hex tidak diubah. Terukur: DPR 1 = satu baris device `(226,232,240)` 235/235 titik sampel, DPR 2 = dua baris device warna identik 341/341 — rasio tetap 1.178:1, yang berubah hanya ketebalan, bukan kontras; Chrome menjepret border ke device pixel tanpa anti-aliasing campuran. Kalau kelak maksudnya jadi batas yang terbaca, ambangnya 3:1 dan hex harus diganti — `CONTRAST_BANNED` ink-scoped, jadi hex itu tetap legal sebagai border.
+
+**Gate DOM:** band tetap selebar content box `.block-container` (`|dL| = |dR| = 0`), `stMain.scrollWidth == clientWidth`, dan **tambahan**: `getComputedStyle(band).backgroundColor == "rgba(0, 0, 0, 0)"` serta ancestor pertama ber-`background-color` tidak transparan = `rgb(248, 250, 252)`. Matriks 10 sel (1440/1024/800/390 @100/150 + 1440@80 + 1440@min-h500) tidak berubah; ink terukur `rgb(71, 85, 105)` / `rgb(15, 23, 42)`.
+
+**Batas:** harness DOM tetap di luar `git ls-files` sampai A6 mendarat. `overflow:/*x*/hidden` dan `white\2d space` tetap `BOUNDARY` (butuh tokenizer).
+
+### 21. Riwayat: footer silver + gate-nya (USANG, digantikan §21b) — 2026-12-04
 
 **Permintaan user:** permukaan footer jadi **silver**; dan footer **terpotong / tidak penuh** saat zoom, minimize, atau sidebar dibuka.
 

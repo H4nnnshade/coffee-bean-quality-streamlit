@@ -363,8 +363,13 @@ def setup_page_config() -> None:
     }
 
     /* Horizontal clip on the scroll container is a safety net only: the footer
-       is a `width: 100%` card, so nothing is meant to overflow. `clip` discards
-       excess without creating a scroll container, so `scrollLeft` stays 0. */
+       is a `width: 100%` card, so nothing is meant to overflow. Measured, not
+       assumed: `overflow-y: auto` on the next line demotes `clip` to `hidden`
+       (a `clip` axis paired with a non-`visible`/`clip` axis computes as
+       `hidden`), so `stMain` IS a horizontal scroll container — no visible
+       scrollbar, but scrubbable via JS, keyboard and focus (`scrollLeft = 240`
+       on a 3000px probe at 1440). The role here is discard-without-visible-
+       scrollbar, not "zero role". Two-axis `overflow: clip` = backlog A8. */
     section[data-testid="stMain"] {
         overflow-x: clip !important;
         overflow-y: auto !important;
@@ -465,28 +470,36 @@ def render_sidebar() -> str:
 
 
 def render_footer() -> None:
-    """Render the product footer as a silver panel sized to the content column.
+    """Render the product footer as a plain band sized to the content column.
 
-    Geometry: the band is a card (`width: 100%`) inside the centered
-    `.block-container`. It carries no viewport-unit offset at all, so there is
-    no offset that can miss the container when the sidebar opens, the page
-    zooms, or a classic scrollbar appears. The `overflow-x: clip` rule on
-    `stMain` stays as a safety net, not as the thing holding the band together.
+    No surface (ARCHITECTURE.md §21b): the wrapper paints no `background`, no
+    `box-shadow`, no `border-radius` and no side borders. The ancestor chain up
+    to `HTML` is transparent, so ink lands on `#F8FAFC` — the page surface,
+    recorded as the `color.footer.anchor-surface` token instead of being guessed
+    inside the test.
 
-    Ink is measured on the worst gradient stop (`#C0C0C0`), not assumed:
-    `#0F172A` primary 9.81:1, `#334155` secondary 5.69:1. Light ink is sub-AA
-    on silver (`#FFFFFF` 1.82:1, `#CBD5E1` 1.23:1) and is banned here. The
-    divider is a border on the wrapper, never a markdown rule.
+    Geometry: the band is `width: 100%` inside the centered `.block-container`,
+    with no viewport-unit offset at all, so nothing can miss the container when
+    the sidebar opens, the page zooms, or a classic scrollbar appears. The
+    `overflow-x: clip` rule on `stMain` stays as a safety net, not as the thing
+    holding the band together.
+
+    Ink is measured against `#F8FAFC`, not assumed: `#0F172A` primary 17.06:1,
+    `#475569` secondary 7.24:1 — both clear the repo floor of 4.8 (§19.3).
+    `#64748B` is banned even though it passes AA (4.55:1, margin 0.05); it drops
+    to 4.34:1 the moment the surface tints to `#F1F5F9`. The divider is a single
+    `border-top` on the wrapper, never a markdown rule: `st.markdown("---")`
+    renders as its own container, which is how a grey line escaped the band.
     """
     footer_html = f"""
-    <div style="width: 100%;box-sizing: border-box;background: linear-gradient(135deg, #E8EDF3 0%, #C0C0C0 100%);border-top: 1px solid #B4BAC4;border-right: 1px solid #B4BAC4;border-bottom: 1px solid #B4BAC4;border-left: 1px solid #B4BAC4;border-radius: 14px;box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);margin: 18px 0 0 0;padding: 18px clamp(12px, 4vw, 24px) 14px clamp(12px, 4vw, 24px);text-align: center;color: #334155;font-size: 0.80rem;display: flex;flex-direction: column;gap: 6px;align-items: center;">
+    <div style="width: 100%;box-sizing: border-box;border-top: 1px solid #E2E8F0;margin: 18px 0 0 0;padding: 18px clamp(12px, 4vw, 24px) 14px clamp(12px, 4vw, 24px);text-align: center;color: #475569;font-size: 0.80rem;display: flex;flex-direction: column;gap: 6px;align-items: center;">
         <div style="display: flex;align-items: center;justify-content: center;flex-wrap: wrap;gap: 8px;font-weight: 700;color: #0F172A;">
             <div style="width: 20px;height: 20px;flex-shrink: 0;display: inline-flex;align-items: center;justify-content: center;">{SVG_ICONS["logo"]}</div>
             <span style="color: #0F172A;">Arabica Vision AI Studio</span>
-            <span style="color: #334155;">•</span>
-            <span style="font-weight: 500;color: #334155;">Multi-Backbone Transfer Learning Engine</span>
+            <span style="color: #475569;">•</span>
+            <span style="font-weight: 500;color: #475569;">Multi-Backbone Transfer Learning Engine</span>
         </div>
-        <span style="font-size: 0.72rem;color: #334155;font-family: 'JetBrains Mono', monospace;">PyTorch 2.0 • Scikit-Learn • Streamlit • Altair Graphics • Zero Memory Leak</span>
+        <span style="font-size: 0.72rem;color: #475569;font-family: 'JetBrains Mono', monospace;">PyTorch 2.0 • Scikit-Learn • Streamlit • Altair Graphics • Zero Memory Leak</span>
     </div>
     """
     st.markdown(_clean_html(footer_html), unsafe_allow_html=True)

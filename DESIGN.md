@@ -31,11 +31,10 @@ colors:
   chip-peaberry-text: "#93C5FD"
   chip-premium-bg: "#0B2318"
   chip-premium-text: "#6EE7B7"
-  footer-surface-stop-light: "#E8EDF3"
-  footer-surface: "#C0C0C0"
-  footer-divider: "#B4BAC4"
+  footer-anchor-surface: "#F8FAFC"
+  footer-divider: "#E2E8F0"
   footer-ink-primary: "#0F172A"
-  footer-ink-secondary: "#334155"
+  footer-ink-secondary: "#475569"
 typography:
   display:
     fontFamily: Plus Jakarta Sans
