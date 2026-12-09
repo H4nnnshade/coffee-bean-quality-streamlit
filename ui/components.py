@@ -417,7 +417,7 @@ def render_probability_chart(probabilities: list) -> None:
         range=list(CLASS_COLORS.values()),
     )
 
-    y_scale = alt.Scale(paddingInner=0.65, paddingOuter=0.15)
+    y_scale = alt.Scale(paddingInner=0.11, paddingOuter=0.19)
 
     y_axis = alt.Axis(
         labelLimit=240,
