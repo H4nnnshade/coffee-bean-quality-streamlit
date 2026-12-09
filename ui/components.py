@@ -417,14 +417,13 @@ def render_probability_chart(probabilities: list) -> None:
         range=list(CLASS_COLORS.values()),
     )
 
-    y_scale = alt.Scale(paddingInner=0.40, paddingOuter=0.25)
+    y_scale = alt.Scale(paddingInner=0.50, paddingOuter=0.30)
 
     y_axis = alt.Axis(
         labelLimit=240,
         labelPadding=10,
         labelColor="#0F172A",
-        labelFont="Plus Jakarta Sans",
-        labelFontWeight=600,
+        labelFontWeight=700,
         labelFontSize=11.5,
         domain=False,
         ticks=False,
@@ -475,7 +474,7 @@ def render_probability_chart(probabilities: list) -> None:
         fontSize=10.5,
         fontWeight=700,
         font="JetBrains Mono",
-        color="#1E293B",
+        color="#334155",
     ).encode(
         x=alt.X("Skor relatif:Q", scale=chart_scale),
         y=alt.Y(
