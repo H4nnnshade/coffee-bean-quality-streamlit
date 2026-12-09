@@ -77,7 +77,7 @@ RELATIVE_SCORE_NOTE = (
 # shortened path. The calibration clause stays -- it is the only part that stops
 # "87.47%" being read as a claim of certainty.
 RELATIVE_SCORE_NOTE_SHORT = (
-    "Skor relatif dari decision_function, bukan skor terkalibrasi."
+    "Tingkat keyakinan model, bukan probabilitas terkalibrasi."
 )
 
 CLASS_DESCRIPTIONS = {
