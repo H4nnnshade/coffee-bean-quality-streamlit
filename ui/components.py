@@ -487,20 +487,19 @@ def render_probability_chart(probabilities: list) -> None:
         color="#1E293B",
     ).encode(
         x=alt.X("Skor relatif:Q", scale=chart_scale),
-        text=alt.Text("LabelDiagram:N"),
+        text=alt.Text("Persen:N"),
     )
 
-    # Put category names on the right-side endpoint label, not on the y-axis.
-    no_category_labels = alt.Axis(labels=False, ticks=False, domain=False, title=None)
+    # Category names on the left y-axis, percentage values at bar endpoints.
     bars = bars.encode(y=alt.Y(
         "Kelas:N", scale=y_scale,
         sort=alt.EncodingSortField(field="Skor relatif", order="descending"),
-        title=None, axis=no_category_labels,
+        title=None, axis=y_axis,
     ))
     text = text.encode(y=alt.Y(
         "Kelas:N", scale=y_scale,
         sort=alt.EncodingSortField(field="Skor relatif", order="descending"),
-        title=None, axis=no_category_labels,
+        title=None, axis=alt.Axis(labels=False, ticks=False, domain=False, title=None),
     ))
     # Share category axis resolution so hiding labels does not remove the plot rows.
 
