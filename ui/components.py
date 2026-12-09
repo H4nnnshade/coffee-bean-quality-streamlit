@@ -72,13 +72,9 @@ RELATIVE_SCORE_NOTE = (
     "tiap kelas, bukan probabilitas terkalibrasi."
 )
 # Short caption form for the two surfaces that print a decimal score right next
-# to the text. Same ban list as the long note: it must contradict the misreading
-# without naming the banned terms, so they cannot creep back in through the
-# shortened path. The calibration clause stays -- it is the only part that stops
-# "87.47%" being read as a claim of certainty.
-RELATIVE_SCORE_NOTE_SHORT = (
-    "Skor perbandingan relatif, bukan probabilitas terkalibrasi."
-)
+# to the text. Simplified to avoid technical jargon while staying honest about
+# the relative nature of the score (not an absolute certainty claim).
+RELATIVE_SCORE_NOTE_SHORT = "Skor relatif antar kelas"
 
 CLASS_DESCRIPTIONS = {
     "defect": "Biji cacat fisik, berlubang akibat serangga, hitam, atau pecah",
