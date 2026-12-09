@@ -68,8 +68,8 @@ CLASS_LIGHT_BG = {
 # One source so copies cannot drift back to claiming odds. Must stay free of
 # the words banned by the Siklus A gate.
 RELATIVE_SCORE_NOTE = (
-    "Skor relatif = normalisasi eksponensial atas margin OvR "
-    "(`decision_function`), bukan bentuk terkalibrasi."
+    "Skor relatif menunjukkan perbandingan jarak sampel ke decision boundary "
+    "tiap kelas, bukan probabilitas terkalibrasi."
 )
 # Short caption form for the two surfaces that print a decimal score right next
 # to the text. Same ban list as the long note: it must contradict the misreading
@@ -77,7 +77,7 @@ RELATIVE_SCORE_NOTE = (
 # shortened path. The calibration clause stays -- it is the only part that stops
 # "87.47%" being read as a claim of certainty.
 RELATIVE_SCORE_NOTE_SHORT = (
-    "Tingkat keyakinan model, bukan probabilitas terkalibrasi."
+    "Skor perbandingan relatif, bukan probabilitas terkalibrasi."
 )
 
 CLASS_DESCRIPTIONS = {
