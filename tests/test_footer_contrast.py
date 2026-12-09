@@ -144,7 +144,8 @@ EDGE_PROPS = frozenset({
 # Generic viewport-unit scan, not the literals `50vw`/`100vw`: `width: 140vw` on
 # an inner row passed the literal test 20/20 (measured). One exemption only, the
 # wrapper's own `padding`, matched whole against CARD_STYLE below.
-ANY_VU = re.compile(r"\d+(?:\.\d+)?(?:vw|vh|vmin|vmax)")
+# Case-folded: `140VW` and `CALC(` both passed 22/22 on b69152f (measured).
+ANY_VU = re.compile(r"\d+(?:\.\d+)?(?:vw|vh|vmin|vmax)", re.IGNORECASE)
 POSITION_PROPS = frozenset({
     "position", "transform", "translate", "top", "right", "bottom", "left",
     "inset", "inset-inline", "inset-inline-start", "inset-inline-end",
@@ -174,9 +175,9 @@ REQUIRED_ROLES = (
 )
 MARKUP_ROLES = ("divider", "ink-primary", "ink-secondary")
 
-# Fourteen mutations the gate must catch: D1–D10 on the wrapper (allowlist and
-# box model), P8–P11 on inner `style` attributes (viewport units, prefix
-# families, negative offsets) where the wrapper-only scan is blind.
+# Sixteen mutations the gate must catch: D1–D10 on the wrapper (allowlist and
+# box model), P8–P13 on inner `style` attributes (viewport units uppercase too,
+# prefix families, negative offsets) where the wrapper-only scan is blind.
 MUTATIONS = (
     ("D1 drop border-top", f"border-top: 1px solid {DIVIDER};", ""),
     ("D2 add background", f"border-top: 1px solid {DIVIDER};",
@@ -200,13 +201,17 @@ MUTATIONS = (
 # Cross-style mutations: `card_violations` reads the wrapper only, so these four
 # must be caught by `surface_violations` (prefix families) or
 # `geometry_violations` (viewport units, negative offsets). P8 uses `140vw` on
-# purpose — the literal `50vw`/`100vw` scan counted nothing here.
+# purpose — the literal `50vw`/`100vw` scan counted nothing here. P12/P13 add the
+# case axis: `140VW` and `CALC(` were green until the scan folded.
 GEOMETRY_MUTATIONS = (
     ("P8 inner width 140vw", 1, "width: 140vw;", "geometry"),
     ("P9 inner border-block-start", 2,
      "border-block-start: 3px solid #0F172A;", "surface"),
     ("P10 inner outline", 2, "outline: 3px solid #0F172A;", "surface"),
     ("P11 inner margin-inline negative", 1, "margin-inline: -200px;", "geometry"),
+    # Case-fold vectors: both passed 22/22 on b69152f before the scan folded.
+    ("P12 inner width 140VW", 1, "width: 140VW;", "geometry"),
+    ("P13 inner width CALC", 1, "width: CALC(100% + 48px);", "geometry"),
 )
 
 
@@ -290,7 +295,10 @@ def geometry_violations(block: str):
     """Viewport units, calc/var, negative values, positioning — every style.
 
     The old scan counted the literals `50vw`/`100vw`, so `width: 140vw` on an
-    inner row passed 20/20 (measured). The only exemption is the wrapper's own
+    inner row passed 20/20 (measured). `ANY_VU` is case-insensitive and the
+    token/negative tests run on the lowercased value, so `140VW` and `CALC(`
+    cannot walk past (both passed 22/22 on b69152f). The label keeps the original
+    `val` so a FAIL names the paint. The only exemption is the wrapper's own
     `padding`, matched as a whole against CARD_STYLE, never `vw` stripped out of
     a value.
     """
@@ -300,15 +308,16 @@ def geometry_violations(block: str):
             label = f"style[{idx}] {prop}: {val[:40]!r}"
             if idx == 0 and prop == "padding" and val == CARD_STYLE["padding"]:
                 continue
+            low = val.lower()
             units = ANY_VU.findall(val)
             if units:
                 out.append(f"viewport unit in {label}: {units}")
             for tok in ("calc(", "var("):
-                if tok in val:
+                if tok in low:
                     out.append(f"{tok} geometry in {label}")
             if prop in POSITION_PROPS:
                 out.append(f"positioning property in {label}")
-            if re.search(r"(^|\s)-\d", val):
+            if re.search(r"(^|\s)-\d", low):
                 out.append(f"negative geometry in {label}")
     return out
 
@@ -496,6 +505,9 @@ class TestFooterSurface(unittest.TestCase):
                 if label.startswith("P8"):
                     self.assertIn("140vw", " ".join(red),
                                   "P8 harus merah karena 140vw, bukan 100vw")
+                if label.startswith("P12"):
+                    self.assertIn("140VW", " ".join(red),
+                                  "P12 harus merah karena 140VW, bukan vw lowercase")
 
     def test_clip_guard_retained_as_safety_net(self):
         """`overflow-x: clip` stays, but it no longer props up the geometry."""
