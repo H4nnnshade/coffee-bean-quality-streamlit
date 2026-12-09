@@ -514,8 +514,6 @@ def render_probability_chart(probabilities: list) -> None:
         # Compatibility for Streamlit releases before the width API.
         st.altair_chart(chart, use_container_width=True)
 
-    st.caption(RELATIVE_SCORE_NOTE_SHORT)
-
 
 def render_compact_probability_rows(probabilities: list) -> None:
     """Render compact per-class probability rows (CSS grid) for narrow side-by-side cards.
@@ -611,7 +609,6 @@ def render_compact_probability_rows(probabilities: list) -> None:
     markup = '<div style="display:flex;flex-direction:column;gap:2px;">' + cells + "</div>"
     # Markup must stay a single line: _clean_html joins lines without a separator.
     st.markdown(_clean_html(markup), unsafe_allow_html=True)
-    st.caption(RELATIVE_SCORE_NOTE_SHORT)
 
 
 def render_prediction_badge(display_name: str, confidence: float, class_key: str) -> None:
