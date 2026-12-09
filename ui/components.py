@@ -417,7 +417,7 @@ def render_probability_chart(probabilities: list) -> None:
         range=list(CLASS_COLORS.values()),
     )
 
-    y_scale = alt.Scale(paddingInner=0.50, paddingOuter=0.30)
+    y_scale = alt.Scale(paddingInner=0.65, paddingOuter=0.15)
 
     y_axis = alt.Axis(
         labelLimit=240,
@@ -433,8 +433,8 @@ def render_probability_chart(probabilities: list) -> None:
     chart_scale = alt.Scale(domain=[0, 122], nice=False)
     
     bars = alt.Chart(df).mark_bar(
-        cornerRadiusTopRight=5, 
-        cornerRadiusBottomRight=5, 
+        cornerRadiusTopRight=3, 
+        cornerRadiusBottomRight=3, 
         height=16
     ).encode(
         x=alt.X(
