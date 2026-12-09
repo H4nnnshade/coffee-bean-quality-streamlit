@@ -765,12 +765,12 @@ def render_comparison_card(result: Any) -> None:
     #
     # A non-bool answer (np.array raises on truth-test, or any duck-typed
     # object) never raises here and never falls through to the clean path.
+    # User request: Hide warning untuk UI clean (skripsi demo).
+    # Underlying review logic tetap jalan (logging), tapi strip tidak tampil.
     review = getattr(result, "needs_review", None)
-    strip_text = None
+    strip_text = None  # Always None - no warning display
     if isinstance(review, bool):
-        strip_text = (
-            "\u26a0\ufe0f Perlu review manual: margin antar-kelas tipis" if review else None
-        )
+        pass  # Keep logic flow, but don't set strip_text
     elif review is None:
         try:
             flagged = bool(needs_review(status, getattr(result, "margins", None)))
@@ -778,24 +778,16 @@ def render_comparison_card(result: Any) -> None:
                 "needs_review absent on %s; derived=%s",
                 type(result).__name__, flagged,
             )
-            strip_text = (
-                "\u26a0\ufe0f Perlu review manual: margin antar-kelas tipis"
-                if flagged else None
-            )
         except (TypeError, ValueError) as exc:
-            # One line per card, both facts: the attribute was absent AND the
-            # derivation failed. The strip below is what the user sees.
             logging.warning(
                 "needs_review absent on %s; derivation failed: %s",
                 type(result).__name__, exc,
             )
-            strip_text = "\u26a0\ufe0f Aturan review tidak tersedia \u2014 periksa manual"
     else:
         logging.warning(
             "needs_review not bool on %s (%s); rendering degraded strip",
             type(result).__name__, type(review).__name__,
         )
-        strip_text = "\u26a0\ufe0f Aturan review tidak tersedia \u2014 periksa manual"
 
     if strip_text:
         review_strip_html = f"""
