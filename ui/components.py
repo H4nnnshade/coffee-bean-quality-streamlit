@@ -432,52 +432,43 @@ def render_probability_chart(probabilities: list) -> None:
     )
 
     chart_scale = alt.Scale(domain=[0, 122], nice=False)
-    base = alt.Chart(df).encode(
+    
+    bars = alt.Chart(df).mark_bar(
+        cornerRadiusTopRight=5, 
+        cornerRadiusBottomRight=5, 
+        height=16
+    ).encode(
+        x=alt.X(
+            "Skor relatif:Q",
+            scale=chart_scale,
+            title="Skor relatif (%)",
+            axis=alt.Axis(
+                values=[0, 25, 50, 75, 100],
+                format=".0f",
+                gridColor="#F1F5F9",
+                labelColor="#64748B",
+                titleColor="#475569",
+                tickColor="#CBD5E1",
+                titleFont="Plus Jakarta Sans",
+                titleFontWeight=600,
+                titleFontSize=10,
+            ),
+        ),
         y=alt.Y(
             "Kelas:N",
             scale=y_scale,
             sort=alt.EncodingSortField(field="Skor relatif", order="descending"),
             title=None,
             axis=y_axis,
-        )
+        ),
+        color=alt.Color("LabelKey:N", scale=color_scale, legend=None),
+        tooltip=[
+            alt.Tooltip("Kelas:N", title="Mutu Kopi"),
+            alt.Tooltip("Skor relatif:Q", format=".2f", title="Skor relatif (%)"),
+        ],
     )
 
-    bars = (
-        base
-        .mark_bar(cornerRadiusTopRight=5, cornerRadiusBottomRight=5, height=16)
-        .encode(
-            x=alt.X(
-                "Skor relatif:Q",
-                scale=chart_scale,
-                title="Skor relatif (%)",
-                axis=alt.Axis(
-                    values=[0, 25, 50, 75, 100],
-                    format=".0f",
-                    gridColor="#F1F5F9",
-                    labelColor="#64748B",
-                    titleColor="#475569",
-                    tickColor="#CBD5E1",
-                    titleFont="Plus Jakarta Sans",
-                    titleFontWeight=600,
-                    titleFontSize=10,
-                ),
-            ),
-            y=alt.Y(
-                "Kelas:N",
-                scale=y_scale,
-                sort=alt.EncodingSortField(field="Skor relatif", order="descending"),
-                title=None,
-                axis=y_axis,
-            ),
-            color=alt.Color("LabelKey:N", scale=color_scale, legend=None),
-            tooltip=[
-                alt.Tooltip("Kelas:N", title="Mutu Kopi"),
-                alt.Tooltip("Skor relatif:Q", format=".2f", title="Skor relatif (%)"),
-            ],
-        )
-    )
-
-    text = base.mark_text(
+    text = alt.Chart(df).mark_text(
         align="left",
         baseline="middle",
         dx=8,
@@ -487,24 +478,18 @@ def render_probability_chart(probabilities: list) -> None:
         color="#1E293B",
     ).encode(
         x=alt.X("Skor relatif:Q", scale=chart_scale),
+        y=alt.Y(
+            "Kelas:N", 
+            scale=y_scale,
+            sort=alt.EncodingSortField(field="Skor relatif", order="descending"),
+            title=None, 
+            axis=alt.Axis(labels=False, ticks=False, domain=False, title=None),
+        ),
         text=alt.Text("Persen:N"),
     )
-
-    # Category names on the left y-axis, percentage values at bar endpoints.
-    bars = bars.encode(y=alt.Y(
-        "Kelas:N", scale=y_scale,
-        sort=alt.EncodingSortField(field="Skor relatif", order="descending"),
-        title=None, axis=y_axis,
-    ))
-    text = text.encode(y=alt.Y(
-        "Kelas:N", scale=y_scale,
-        sort=alt.EncodingSortField(field="Skor relatif", order="descending"),
-        title=None, axis=alt.Axis(labels=False, ticks=False, domain=False, title=None),
-    ))
     # Share category axis resolution so hiding labels does not remove the plot rows.
-
-    # Reserve in-plot runway for percentage labels after bar endpoints.
-    chart = (bars + text).properties(height=150).configure_view(strokeWidth=0)
+    # Bars layer shows Y-axis labels, text layer inherits positioning but hides axis.
+    chart = (bars + text).resolve_axis(y='independent').properties(height=150).configure_view(strokeWidth=0)
 
     chart_parameters = inspect.signature(st.altair_chart).parameters
     if "width" in chart_parameters:
