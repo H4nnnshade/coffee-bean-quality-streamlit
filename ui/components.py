@@ -791,7 +791,7 @@ def render_comparison_card(result: Any) -> None:
 
     if strip_text:
         review_strip_html = f"""
-        <div style="border-top: 1px solid #E2E8F0; border-bottom: 1px solid #E2E8F0; padding: 4px 0; margin: 4px 0; color: #9A3412; font-size: 0.85rem; font-weight: 500; text-align: center; overflow-wrap: anywhere;">{strip_text}</div>
+        <div style="border-top: 1px solid #E2E8F0; border-bottom: 1px solid #E2E8F0; padding: 4px 0; margin: 4px 0; color: #9A3412; font-size: 0.875rem; font-weight: 500; text-align: center; overflow-wrap: anywhere;">{strip_text}</div>
         """
         st.markdown(_clean_html(review_strip_html), unsafe_allow_html=True)
 
@@ -847,15 +847,15 @@ def render_comparison_section(results: Union[ComparisonResult, List[Any]]) -> No
                         {ICONS["shield_check"]}
                     </div>
                     <div>
-                        <span style="font-size: 0.90rem; font-weight: 800; color: #064E3B; display: block;">
+                        <span style="font-size: 0.9375rem; font-weight: 700; color: #064E3B; display: block;">
                             Konsensus 100% Sepakat: Seluruh arsitektur ({len(ok_models)}/{len(models_list)}) mengonfirmasi mutu <u>{first_disp}</u>
                         </span>
-                        <span style="font-size: 0.74rem; color: #047857;">
+                        <span style="font-size: 0.75rem; color: #047857;">
                             Kesesuaian representasi fitur terkonfirmasi solid pada MobileNetV3, ShuffleNetV2, dan EfficientNet-B0.
                         </span>
                     </div>
                 </div>
-                <span style="font-size: 0.78rem; font-weight: 800; color: #047857; background: #FFFFFF; padding: 4px 10px; border-radius: 6px; border: 1px solid #A7F3D0; font-family: 'JetBrains Mono', monospace;">
+                <span style="font-size: 0.8125rem; font-weight: 700; color: #047857; background: #FFFFFF; padding: 4px 10px; border-radius: 6px; border: 1px solid #A7F3D0; font-family: 'JetBrains Mono', monospace;">
                     Rata-rata Skor Tertinggi: {avg_conf:.2f}%
                 </span>
             </div>
@@ -879,10 +879,10 @@ def render_comparison_section(results: Union[ComparisonResult, List[Any]]) -> No
                     {ICONS["target"]}
                 </div>
                 <div>
-                    <span style="font-size: 0.90rem; font-weight: 800; color: #312E81; display: block;">
+                    <span style="font-size: 0.9375rem; font-weight: 700; color: #312E81; display: block;">
                         Konsensus Bervariasi Antar Arsitektur
                     </span>
-                    <span style="font-size: 0.74rem; color: #4C1D95;">
+                    <span style="font-size: 0.75rem; color: #4C1D95;">
                         Terdapat divergensi representasi fitur antar model. Periksa skor relatif individual di bawah.
                     </span>
                 </div>
@@ -965,14 +965,14 @@ def render_visual_dictionary_deck() -> None:
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                     <div style="display: flex; align-items: center; gap: 5px;">
                         {ICONS["defect"]}
-                        <span style="font-size: 0.95rem; font-weight: 800; color: #BE123C;">Defect</span>
+                        <span style="font-size: 0.9375rem; font-weight: 700; color: #BE123C;">Defect</span>
                     </div>
-                    <span style="font-size: 0.65rem; background: #FFF1F2; color: #BE123C; font-weight: 700; padding: 2px 5px; border-radius: 4px;">Tolak Ekspor</span>
+                    <span style="font-size: 0.75rem; background: #FFF1F2; color: #BE123C; font-weight: 700; padding: 2px 5px; border-radius: 4px;">Tolak Ekspor</span>
                 </div>
-                <p style="font-size: 0.76rem; color: #475569; line-height: 1.35; margin-bottom: 10px;">
+                <p style="font-size: 0.75rem; color: #475569; line-height: 1.35; margin-bottom: 10px;">
                     Biji mengalami cacat fisik berat seperti lubang hama penggerek buah kopi (PBKo), pecah, hitam (black bean), berjamur, atau keriput.
                 </p>
-                <div style="background: #F8FAFC; border-radius: 6px; padding: 6px 8px; font-size: 0.70rem; color: #64748B;">
+                <div style="background: #F8FAFC; border-radius: 6px; padding: 6px 8px; font-size: 0.75rem; color: #64748B;">
                     <b>Ciri Kunci:</b> Diskolorasi gelap, lubang berdiameter &lt;1mm, tekstur rapuh.
                 </div>
             </div>
@@ -987,14 +987,14 @@ def render_visual_dictionary_deck() -> None:
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                     <div style="display: flex; align-items: center; gap: 5px;">
                         {ICONS["longberry"]}
-                        <span style="font-size: 0.95rem; font-weight: 800; color: #C2410C;">Longberry</span>
+                        <span style="font-size: 0.9375rem; font-weight: 700; color: #C2410C;">Longberry</span>
                     </div>
-                    <span style="font-size: 0.65rem; background: #FFF7ED; color: #C2410C; font-weight: 700; padding: 2px 5px; border-radius: 4px;">Spesialitas</span>
+                    <span style="font-size: 0.75rem; background: #FFF7ED; color: #C2410C; font-weight: 700; padding: 2px 5px; border-radius: 4px;">Spesialitas</span>
                 </div>
-                <p style="font-size: 0.76rem; color: #475569; line-height: 1.35; margin-bottom: 10px;">
+                <p style="font-size: 0.75rem; color: #475569; line-height: 1.35; margin-bottom: 10px;">
                     Varietas Arabika khusus dengan bentuk biji khas yang memanjang dan pipih melengkung. Populer di dataran tinggi Gayo dan Aceh.
                 </p>
-                <div style="background: #F8FAFC; border-radius: 6px; padding: 6px 8px; font-size: 0.70rem; color: #64748B;">
+                <div style="background: #F8FAFC; border-radius: 6px; padding: 6px 8px; font-size: 0.75rem; color: #64748B;">
                     <b>Ciri Kunci:</b> Rasio panjang-terhadap-lebar tinggi, ujung meruncing.
                 </div>
             </div>
@@ -1009,14 +1009,14 @@ def render_visual_dictionary_deck() -> None:
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                     <div style="display: flex; align-items: center; gap: 5px;">
                         {ICONS["peaberry"]}
-                        <span style="font-size: 0.95rem; font-weight: 800; color: #1D4ED8;">Peaberry</span>
+                        <span style="font-size: 0.9375rem; font-weight: 700; color: #1D4ED8;">Peaberry</span>
                     </div>
-                    <span style="font-size: 0.65rem; background: #EFF6FF; color: #2563EB; font-weight: 700; padding: 2px 5px; border-radius: 4px;">Kopi Lanang</span>
+                    <span style="font-size: 0.75rem; background: #EFF6FF; color: #2563EB; font-weight: 700; padding: 2px 5px; border-radius: 4px;">Kopi Lanang</span>
                 </div>
-                <p style="font-size: 0.76rem; color: #475569; line-height: 1.35; margin-bottom: 10px;">
+                <p style="font-size: 0.75rem; color: #475569; line-height: 1.35; margin-bottom: 10px;">
                     Biji tunggal bulat utuh tanpa belahan tengah. Terjadi karena pembuahan tunggal alami dalam ceri kopi (hanya 5–10% dari total panen).
                 </p>
-                <div style="background: #F8FAFC; border-radius: 6px; padding: 6px 8px; font-size: 0.70rem; color: #64748B;">
+                <div style="background: #F8FAFC; border-radius: 6px; padding: 6px 8px; font-size: 0.75rem; color: #64748B;">
                     <b>Ciri Kunci:</b> Bentuk oval bulat seperti kacang polong, celah tengah dangkal.
                 </div>
             </div>
@@ -1031,14 +1031,14 @@ def render_visual_dictionary_deck() -> None:
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                     <div style="display: flex; align-items: center; gap: 5px;">
                         {ICONS["premium"]}
-                        <span style="font-size: 0.95rem; font-weight: 800; color: #047857;">Premium</span>
+                        <span style="font-size: 0.9375rem; font-weight: 700; color: #047857;">Premium</span>
                     </div>
-                    <span style="font-size: 0.65rem; background: #ECFDF5; color: #047857; font-weight: 700; padding: 2px 5px; border-radius: 4px;">Grade 1 Utama</span>
+                    <span style="font-size: 0.75rem; background: #ECFDF5; color: #047857; font-weight: 700; padding: 2px 5px; border-radius: 4px;">Grade 1 Utama</span>
                 </div>
-                <p style="font-size: 0.76rem; color: #475569; line-height: 1.35; margin-bottom: 10px;">
+                <p style="font-size: 0.75rem; color: #475569; line-height: 1.35; margin-bottom: 10px;">
                     Biji mutu pertama dengan bentuk fisik simetris, belahan tengah rapi, densitas padat seragam, dan bersih dari segala cacat primer maupun sekunder.
                 </p>
-                <div style="background: #F8FAFC; border-radius: 6px; padding: 6px 8px; font-size: 0.70rem; color: #64748B;">
+                <div style="background: #F8FAFC; border-radius: 6px; padding: 6px 8px; font-size: 0.75rem; color: #64748B;">
                     <b>Ciri Kunci:</b> Permukaan mulus, warna hijau kebiruan segar, ukuran seragam.
                 </div>
             </div>
