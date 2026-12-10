@@ -295,14 +295,14 @@ def render_image_metadata(image: Image.Image) -> None:
         <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
             <div style="display: flex; align-items: center; gap: 6px;">
                 <div style="color: #4E36E2; display: flex; align-items: center;">{ICONS["database"]}</div>
-                <span style="font-size: 0.74rem; font-weight: 800; color: #0F172A; text-transform: uppercase; letter-spacing: 0.05em;">
+                <span style="font-size: 0.75rem; font-weight: 700; color: #0F172A; text-transform: uppercase; letter-spacing: 0.05em;">
                     Spesifikasi Citra & Tensor
                 </span>
             </div>
             <span style="
                 background: #ECFDF5;
                 color: #047857;
-                font-size: 0.66rem;
+                font-size: 0.75rem;
                 font-weight: 700;
                 padding: 2px 8px;
                 border-radius: 9999px;
@@ -318,26 +318,26 @@ def render_image_metadata(image: Image.Image) -> None:
 
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
             <div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; padding: 7px 10px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.02);">
-                <span style="font-size: 0.65rem; color: #64748B; font-weight: 600; text-transform: uppercase; display: block;">Dimensi Asli</span>
-                <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; font-weight: 700; color: #0F172A;">
+                <span style="font-size: 0.75rem; color: #64748B; font-weight: 600; text-transform: uppercase; display: block;">Dimensi Asli</span>
+                <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.8125rem; font-weight: 700; color: #0F172A;">
                     {image.width} × {image.height} px
                 </span>
             </div>
             <div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; padding: 7px 10px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.02);">
-                <span style="font-size: 0.65rem; color: #64748B; font-weight: 600; text-transform: uppercase; display: block;">Tensor CNN</span>
-                <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; font-weight: 700; color: #4E36E2;">
+                <span style="font-size: 0.75rem; color: #64748B; font-weight: 600; text-transform: uppercase; display: block;">Tensor CNN</span>
+                <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.8125rem; font-weight: 700; color: #4E36E2;">
                     1 × 3 × 224 × 224
                 </span>
             </div>
             <div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; padding: 7px 10px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.02);">
-                <span style="font-size: 0.65rem; color: #64748B; font-weight: 600; text-transform: uppercase; display: block;">Kanal Warna</span>
-                <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; font-weight: 700; color: #0F172A;">
+                <span style="font-size: 0.75rem; color: #64748B; font-weight: 600; text-transform: uppercase; display: block;">Kanal Warna</span>
+                <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.8125rem; font-weight: 700; color: #0F172A;">
                     RGB (24-bit)
                 </span>
             </div>
             <div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; padding: 7px 10px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.02);">
-                <span style="font-size: 0.65rem; color: #64748B; font-weight: 600; text-transform: uppercase; display: block;">Rasio Aspek</span>
-                <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; font-weight: 700; color: #0F172A;">
+                <span style="font-size: 0.75rem; color: #64748B; font-weight: 600; text-transform: uppercase; display: block;">Rasio Aspek</span>
+                <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.8125rem; font-weight: 700; color: #0F172A;">
                     {aspect_ratio} ({total_pixels})
                 </span>
             </div>
@@ -350,7 +350,7 @@ def render_image_metadata(image: Image.Image) -> None:
             display: flex;
             align-items: center;
             justify-content: space-between;
-            font-size: 0.68rem;
+            font-size: 0.75rem;
             color: #64748B;
         ">
             <span>Normalisasi: ImageNet Mean & Std</span>
@@ -369,14 +369,14 @@ def render_image_preview(image: Image.Image) -> None:
             <div style="color: #4E36E2; display: flex; align-items: center; justify-content: center; line-height: 0; width: 16px; height: 16px;">
                 {ICONS["search"]}
             </div>
-            <div style="margin: 0; padding: 0; font-size: 0.88rem; font-weight: 800; color: #0F172A; letter-spacing: -0.02em; line-height: 1.2; display: flex; align-items: center;">
+            <div style="margin: 0; padding: 0; font-size: 0.875rem; font-weight: 700; color: #0F172A; letter-spacing: -0.02em; line-height: 1.2; display: flex; align-items: center;">
                 Pratinjau Citra Resolusi Tinggi
             </div>
         </div>
         <span style="
             background: #EFF6FF;
             color: #1D4ED8;
-            font-size: 0.68rem;
+            font-size: 0.75rem;
             font-weight: 700;
             padding: 2px 8px;
             border-radius: 9999px;
@@ -1118,33 +1118,33 @@ def render_idle_state() -> None:
         margin-top: 10px;
         box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 2px 8px -1px rgba(15, 23, 42, 0.03);
     ">
-        <h4 style="margin: 0 0 12px 0; font-size: 0.90rem; font-weight: 800; color: #0F172A;">
+        <h4 style="margin: 0 0 12px 0; font-size: 0.9375rem; font-weight: 700; color: #0F172A;">
             Alur Kerja Pipeline Klasifikasi Mutu Kopi:
         </h4>
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px;">
             <div style="background: #F8FAFC; border: 1px solid #E2E8F0; padding: 10px 12px; border-radius: 8px;">
                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
-                    <span style="font-size: 0.68rem; font-weight: 700; color: #4E36E2; text-transform: uppercase;">Langkah 1</span>
+                    <span style="font-size: 0.75rem; font-weight: 700; color: #4E36E2; text-transform: uppercase;">Langkah 1</span>
                     <div style="color: #4E36E2;">{ICONS["upload_cloud"]}</div>
                 </div>
-                <h5 style="margin: 2px 0 2px 0; font-size: 0.82rem; font-weight: 700; color: #0F172A;">Unggah Citra</h5>
-                <p style="margin: 0; font-size: 0.72rem; color: #64748B; line-height: 1.35;">Upload foto biji kopi (JPG/PNG/WEBP). Resolusi otomatis dinormalisasi.</p>
+                <h5 style="margin: 2px 0 2px 0; font-size: 0.8125rem; font-weight: 700; color: #0F172A;">Unggah Citra</h5>
+                <p style="margin: 0; font-size: 0.75rem; color: #64748B; line-height: 1.35;">Upload foto biji kopi (JPG/PNG/WEBP). Resolusi otomatis dinormalisasi.</p>
             </div>
             <div style="background: #F8FAFC; border: 1px solid #E2E8F0; padding: 10px 12px; border-radius: 8px;">
                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
-                    <span style="font-size: 0.68rem; font-weight: 700; color: #2563EB; text-transform: uppercase;">Langkah 2</span>
+                    <span style="font-size: 0.75rem; font-weight: 700; color: #2563EB; text-transform: uppercase;">Langkah 2</span>
                     <div style="color: #2563EB;">{ICONS["cpu"]}</div>
                 </div>
-                <h5 style="margin: 2px 0 2px 0; font-size: 0.82rem; font-weight: 700; color: #0F172A;">Ekstraksi Fitur</h5>
-                <p style="margin: 0; font-size: 0.72rem; color: #64748B; line-height: 1.35;">Ekstraksi representasi penultimate layer 1024-d/1280-d via PyTorch CNN.</p>
+                <h5 style="margin: 2px 0 2px 0; font-size: 0.8125rem; font-weight: 700; color: #0F172A;">Ekstraksi Fitur</h5>
+                <p style="margin: 0; font-size: 0.75rem; color: #64748B; line-height: 1.35;">Ekstraksi representasi penultimate layer 1024-d/1280-d via PyTorch CNN.</p>
             </div>
             <div style="background: #F8FAFC; border: 1px solid #E2E8F0; padding: 10px 12px; border-radius: 8px;">
                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
-                    <span style="font-size: 0.68rem; font-weight: 700; color: #047857; text-transform: uppercase;">Langkah 3</span>
+                    <span style="font-size: 0.75rem; font-weight: 700; color: #047857; text-transform: uppercase;">Langkah 3</span>
                     <div style="color: #047857;">{ICONS["target"]}</div>
                 </div>
-                <h5 style="margin: 2px 0 2px 0; font-size: 0.82rem; font-weight: 700; color: #0F172A;">Evaluasi SVM</h5>
-                <p style="margin: 0; font-size: 0.72rem; color: #64748B; line-height: 1.35;">Klasifikasi margin RBF dan kalkulasi skor relatif Softmax multi-kelas.</p>
+                <h5 style="margin: 2px 0 2px 0; font-size: 0.8125rem; font-weight: 700; color: #0F172A;">Evaluasi SVM</h5>
+                <p style="margin: 0; font-size: 0.75rem; color: #64748B; line-height: 1.35;">Klasifikasi margin RBF dan kalkulasi skor relatif Softmax multi-kelas.</p>
             </div>
         </div>
     </div>
