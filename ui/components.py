@@ -131,13 +131,13 @@ def render_kpi_metrics_bar(selected_split: str = DEFAULT_SPLIT) -> str:
                 transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
             ">
                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
-                    <span style="font-size: 0.68rem; font-weight: 700; color: #FFFFFF; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45); text-transform: uppercase; letter-spacing: 0.06em;">Engine Pipeline</span>
+                    <span style="font-size: 0.75rem; font-weight: 700; color: #FFFFFF; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45); text-transform: uppercase; letter-spacing: 0.06em;">Engine Pipeline</span>
                     <div style="width: 24px; height: 24px; border-radius: 8px; background: rgba(255, 255, 255, 0.22); color: #FFFFFF; display: flex; align-items: center; justify-content: center;">
                         {ICONS['cpu']}
                     </div>
                 </div>
-                <div style="font-size: 1.15rem; font-weight: 800; color: #FFFFFF; letter-spacing: -0.02em;">3 Models Active</div>
-                <div style="font-size: 0.72rem; color: #FFFFFF; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45); margin-top: 1px;">Penultimate Pooling Ready</div>
+                <div style="font-size: 1.125rem; font-weight: 700; color: #FFFFFF; letter-spacing: -0.02em;">3 Models Active</div>
+                <div style="font-size: 0.75rem; color: #FFFFFF; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45); margin-top: 1px;">Penultimate Pooling Ready</div>
             </div>
             """),
             unsafe_allow_html=True,
@@ -156,13 +156,13 @@ def render_kpi_metrics_bar(selected_split: str = DEFAULT_SPLIT) -> str:
                 position: relative;
             ">
                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
-                    <span style="font-size: 0.68rem; font-weight: 700; color: #FFFFFF; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45); text-transform: uppercase; letter-spacing: 0.06em;">Skenario Riset</span>
+                    <span style="font-size: 0.75rem; font-weight: 700; color: #FFFFFF; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45); text-transform: uppercase; letter-spacing: 0.06em;">Skenario Riset</span>
                     <div style="width: 24px; height: 24px; border-radius: 8px; background: rgba(255, 255, 255, 0.22); color: #FFFFFF; display: flex; align-items: center; justify-content: center;">
                         {ICONS['database']}
                     </div>
                 </div>
-                <div style="font-size: 1.08rem; font-weight: 800; color: #FFFFFF; letter-spacing: -0.02em;">{safe_split_label} Split</div>
-                <div style="font-size: 0.72rem; color: #FFFFFF; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45); margin-top: 1px; padding-right: 32px;">Train • Val • Test Stratified</div>
+                <div style="font-size: 1.125rem; font-weight: 700; color: #FFFFFF; letter-spacing: -0.02em;">{safe_split_label} Split</div>
+                <div style="font-size: 0.75rem; color: #FFFFFF; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45); margin-top: 1px; padding-right: 32px;">Train • Val • Test Stratified</div>
             </div>
             """),
             unsafe_allow_html=True,
@@ -175,7 +175,7 @@ def render_kpi_metrics_bar(selected_split: str = DEFAULT_SPLIT) -> str:
             )
             with pop:
                 st.markdown(
-                    "<div style='font-size:0.80rem;font-weight:700;color:#1E293B;margin-bottom:6px;'>Pilih Skenario Split:</div>",
+                    "<div style='font-size:0.8125rem;font-weight:700;color:#1E293B;margin-bottom:6px;'>Pilih Skenario Split:</div>",
                     unsafe_allow_html=True,
                 )
                 chosen_split = st.radio(
@@ -208,13 +208,13 @@ def render_kpi_metrics_bar(selected_split: str = DEFAULT_SPLIT) -> str:
                 transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
             ">
                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
-                    <span style="font-size: 0.68rem; font-weight: 700; color: #FFFFFF; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45); text-transform: uppercase; letter-spacing: 0.06em;">Kelas Mutu</span>
+                    <span style="font-size: 0.75rem; font-weight: 700; color: #FFFFFF; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45); text-transform: uppercase; letter-spacing: 0.06em;">Kelas Mutu</span>
                     <div style="width: 24px; height: 24px; border-radius: 8px; background: rgba(255, 255, 255, 0.22); color: #FFFFFF; display: flex; align-items: center; justify-content: center;">
                         {ICONS['target']}
                     </div>
                 </div>
-                <div style="font-size: 1.15rem; font-weight: 800; color: #FFFFFF; letter-spacing: -0.02em;">4 Kategori</div>
-                <div style="font-size: 0.72rem; color: #FFFFFF; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45); margin-top: 1px;">Defect, Long, Pea, Prem</div>
+                <div style="font-size: 1.125rem; font-weight: 700; color: #FFFFFF; letter-spacing: -0.02em;">4 Kategori</div>
+                <div style="font-size: 0.75rem; color: #FFFFFF; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45); margin-top: 1px;">Defect, Long, Pea, Prem</div>
             </div>
             """),
             unsafe_allow_html=True,
@@ -232,13 +232,13 @@ def render_kpi_metrics_bar(selected_split: str = DEFAULT_SPLIT) -> str:
                 transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
             ">
                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
-                    <span style="font-size: 0.68rem; font-weight: 700; color: #FFFFFF; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45); text-transform: uppercase; letter-spacing: 0.06em;">Protokol Uji</span>
+                    <span style="font-size: 0.75rem; font-weight: 700; color: #FFFFFF; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45); text-transform: uppercase; letter-spacing: 0.06em;">Protokol Uji</span>
                     <div style="width: 24px; height: 24px; border-radius: 8px; background: rgba(255, 255, 255, 0.22); color: #FFFFFF; display: flex; align-items: center; justify-content: center;">
                         {ICONS['zap']}
                     </div>
                 </div>
-                <div style="font-size: 1.15rem; font-weight: 800; color: #FFFFFF; letter-spacing: -0.02em;">DoD Strict</div>
-                <div style="font-size: 0.72rem; color: #FFFFFF; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45); margin-top: 1px;">CWE-400 & CWE-79 Shield</div>
+                <div style="font-size: 1.125rem; font-weight: 700; color: #FFFFFF; letter-spacing: -0.02em;">DoD Strict</div>
+                <div style="font-size: 0.75rem; color: #FFFFFF; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45); margin-top: 1px;">CWE-400 & CWE-79 Shield</div>
             </div>
             """),
             unsafe_allow_html=True,
@@ -295,14 +295,14 @@ def render_image_metadata(image: Image.Image) -> None:
         <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
             <div style="display: flex; align-items: center; gap: 6px;">
                 <div style="color: #4E36E2; display: flex; align-items: center;">{ICONS["database"]}</div>
-                <span style="font-size: 0.74rem; font-weight: 800; color: #0F172A; text-transform: uppercase; letter-spacing: 0.05em;">
+                <span style="font-size: 0.75rem; font-weight: 700; color: #0F172A; text-transform: uppercase; letter-spacing: 0.05em;">
                     Spesifikasi Citra & Tensor
                 </span>
             </div>
             <span style="
                 background: #ECFDF5;
                 color: #047857;
-                font-size: 0.66rem;
+                font-size: 0.75rem;
                 font-weight: 700;
                 padding: 2px 8px;
                 border-radius: 9999px;
@@ -318,26 +318,26 @@ def render_image_metadata(image: Image.Image) -> None:
 
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
             <div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; padding: 7px 10px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.02);">
-                <span style="font-size: 0.65rem; color: #64748B; font-weight: 600; text-transform: uppercase; display: block;">Dimensi Asli</span>
-                <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; font-weight: 700; color: #0F172A;">
+                <span style="font-size: 0.75rem; color: #64748B; font-weight: 600; text-transform: uppercase; display: block;">Dimensi Asli</span>
+                <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.8125rem; font-weight: 700; color: #0F172A;">
                     {image.width} × {image.height} px
                 </span>
             </div>
             <div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; padding: 7px 10px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.02);">
-                <span style="font-size: 0.65rem; color: #64748B; font-weight: 600; text-transform: uppercase; display: block;">Tensor CNN</span>
-                <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; font-weight: 700; color: #4E36E2;">
+                <span style="font-size: 0.75rem; color: #64748B; font-weight: 600; text-transform: uppercase; display: block;">Tensor CNN</span>
+                <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.8125rem; font-weight: 700; color: #4E36E2;">
                     1 × 3 × 224 × 224
                 </span>
             </div>
             <div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; padding: 7px 10px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.02);">
-                <span style="font-size: 0.65rem; color: #64748B; font-weight: 600; text-transform: uppercase; display: block;">Kanal Warna</span>
-                <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; font-weight: 700; color: #0F172A;">
+                <span style="font-size: 0.75rem; color: #64748B; font-weight: 600; text-transform: uppercase; display: block;">Kanal Warna</span>
+                <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.8125rem; font-weight: 700; color: #0F172A;">
                     RGB (24-bit)
                 </span>
             </div>
             <div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; padding: 7px 10px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.02);">
-                <span style="font-size: 0.65rem; color: #64748B; font-weight: 600; text-transform: uppercase; display: block;">Rasio Aspek</span>
-                <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; font-weight: 700; color: #0F172A;">
+                <span style="font-size: 0.75rem; color: #64748B; font-weight: 600; text-transform: uppercase; display: block;">Rasio Aspek</span>
+                <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.8125rem; font-weight: 700; color: #0F172A;">
                     {aspect_ratio} ({total_pixels})
                 </span>
             </div>
@@ -350,7 +350,7 @@ def render_image_metadata(image: Image.Image) -> None:
             display: flex;
             align-items: center;
             justify-content: space-between;
-            font-size: 0.68rem;
+            font-size: 0.75rem;
             color: #64748B;
         ">
             <span>Normalisasi: ImageNet Mean & Std</span>
@@ -369,14 +369,14 @@ def render_image_preview(image: Image.Image) -> None:
             <div style="color: #4E36E2; display: flex; align-items: center; justify-content: center; line-height: 0; width: 16px; height: 16px;">
                 {ICONS["search"]}
             </div>
-            <div style="margin: 0; padding: 0; font-size: 0.88rem; font-weight: 800; color: #0F172A; letter-spacing: -0.02em; line-height: 1.2; display: flex; align-items: center;">
+            <div style="margin: 0; padding: 0; font-size: 0.875rem; font-weight: 700; color: #0F172A; letter-spacing: -0.02em; line-height: 1.2; display: flex; align-items: center;">
                 Pratinjau Citra Resolusi Tinggi
             </div>
         </div>
         <span style="
             background: #EFF6FF;
             color: #1D4ED8;
-            font-size: 0.68rem;
+            font-size: 0.75rem;
             font-weight: 700;
             padding: 2px 8px;
             border-radius: 9999px;
@@ -575,14 +575,14 @@ def render_compact_probability_rows(probabilities: list) -> None:
     _ROW_TMPL = (
         '<div style="display:grid;grid-template-columns:minmax(0,1fr) 5.5rem 3.4rem;'
         'align-items:center;column-gap:8px;padding:3px 0;">'
-        '<span style="min-width:0;overflow-wrap:anywhere;font-size:0.72rem;font-weight:700;'
+        '<span style="min-width:0;overflow-wrap:anywhere;font-size:0.75rem;font-weight:700;'
         'color:#0F172A;line-height:1.25;">{name}</span>'
         '<div style="background-color:#F1F5F9;border-radius:3px;height:16px;overflow:hidden;">'
         '<div style="width:{width:.2f}%;height:16px;border-radius:3px;'
         'background-color:{color};"></div>'
         '</div>'
         '<span style="text-align:right;font-variant-numeric:tabular-nums;'
-        "font-family:'JetBrains Mono',monospace;font-size:0.68rem;font-weight:700;"
+        "font-family:'JetBrains Mono',monospace;font-size:0.75rem;font-weight:700;"
         'color:#334155;white-space:nowrap;">{percent}</span>'
         '</div>'
     )
@@ -616,28 +616,28 @@ def render_prediction_badge(display_name: str, confidence: float, class_key: str
         transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
     ">
         <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
-            <span style="font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em; color: {color}; font-weight: 800; display: flex; align-items: center; gap: 5px;">
+            <span style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: {color}; font-weight: 700; display: flex; align-items: center; gap: 5px;">
                 <span style="width: 7px; height: 7px; border-radius: 50%; background-color: {color}; display: inline-block;"></span>
                 Prediksi Mutu Utama
             </span>
-            <span style="background-color: {color}15; color: {color}; font-size: 0.68rem; font-weight: 700; padding: 2px 8px; border-radius: 9999px; font-family: 'JetBrains Mono', monospace;">
+            <span style="background-color: {color}15; color: {color}; font-size: 0.75rem; font-weight: 700; padding: 2px 8px; border-radius: 9999px; font-family: 'JetBrains Mono', monospace;">
                 SVM-RBF
             </span>
         </div>
         <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
-            <h2 style="margin: 1px 0 2px 0; color: #0F172A; font-size: 1.55rem; font-weight: 800; letter-spacing: -0.03em;">
+            <h2 style="margin: 1px 0 2px 0; color: #0F172A; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.03em;">
                 {safe_name}
             </h2>
             <div style="text-align: right;">
-                <span style="font-size: 0.68rem; color: #64748B; font-weight: 600; display: block; text-transform: uppercase;">
+                <span style="font-size: 0.75rem; color: #64748B; font-weight: 600; display: block; text-transform: uppercase;">
                     Skor Tertinggi
                 </span>
-                <span style="font-size: 1.20rem; font-weight: 800; color: {color}; font-family: 'JetBrains Mono', monospace;">
+                <span style="font-size: 1.125rem; font-weight: 700; color: {color}; font-family: 'JetBrains Mono', monospace;">
                     {confidence * 100:.2f}%
                 </span>
             </div>
         </div>
-        <p style="margin: 2px 0 0 0; font-size: 0.76rem; color: #64748B; line-height: 1.35;">
+        <p style="margin: 2px 0 0 0; font-size: 0.75rem; color: #64748B; line-height: 1.35;">
             {desc}
         </p>
     </div>
@@ -675,11 +675,11 @@ def render_model_result_card(result: Any) -> None:
     ">
         <div style="display: flex; align-items: center; gap: 7px;">
             <div style="color: #4E36E2; display: flex; align-items: center;">{svg_icon}</div>
-            <span style="font-weight: 800; color: #0F172A; font-size: 0.92rem; letter-spacing: -0.01em;">
+            <span style="font-weight: 700; color: #0F172A; font-size: 0.9375rem; letter-spacing: -0.01em;">
                 {model_name}
             </span>
         </div>
-        <span style="font-size: 0.68rem; color: #475569; font-weight: 600; background: #F1F5F9; border: 1px solid #E2E8F0; padding: 2px 8px; border-radius: 9999px; font-family: 'JetBrains Mono', monospace;">
+        <span style="font-size: 0.75rem; color: #475569; font-weight: 600; background: #F1F5F9; border: 1px solid #E2E8F0; padding: 2px 8px; border-radius: 9999px; font-family: 'JetBrains Mono', monospace;">
             {arch_pill}
         </span>
     </div>
@@ -719,10 +719,10 @@ def render_comparison_card(result: Any) -> None:
         'padding:4px 2px 8px 2px;margin-bottom:2px;">'
         '<div style="display:flex;align-items:center;gap:7px;">'
         '<div style="color:#4E36E2;display:flex;align-items:center;">' + svg_icon + '</div>'
-        '<span style="font-weight:800;color:#0F172A;font-size:0.92rem;letter-spacing:-0.01em;">'
+        '<span style="font-weight:700;color:#0F172A;font-size:0.9375rem;letter-spacing:-0.01em;">'
         + model_name +
         '</span></div>'
-        '<span style="font-size:0.68rem;color:#475569;font-weight:600;background:#F1F5F9;'
+        '<span style="font-size:0.75rem;color:#475569;font-weight:600;background:#F1F5F9;'
         'border:1px solid #E2E8F0;padding:2px 8px;border-radius:9999px;'
         "font-family:'JetBrains Mono',monospace;\">"
         + arch_pill +
@@ -734,9 +734,9 @@ def render_comparison_card(result: Any) -> None:
         error_code = html.escape(str(getattr(result, "error_code", "ERROR")))
         fail_html = f"""
         <div style="background:#FFF1F2;border:1px solid #FECDD3;border-left:4px solid #E11D48;border-radius:10px;padding:14px;margin-top:6px;">
-            <div style="font-weight:800;color:#9F1239;font-size:0.88rem;margin-bottom:4px;">Inferensi Gagal</div>
+            <div style="font-weight:700;color:#9F1239;font-size:0.875rem;margin-bottom:4px;">Inferensi Gagal</div>
             <div style="font-size:0.75rem;color:#BE123C;font-family:'JetBrains Mono',monospace;">Kode: {error_code}</div>
-            <div style="font-size:0.72rem;color:#BE123C;margin-top:4px;">Model mengalami kendala saat evaluasi artefak.</div>
+            <div style="font-size:0.75rem;color:#BE123C;margin-top:4px;">Model mengalami kendala saat evaluasi artefak.</div>
         </div>
         """
         st.markdown(_clean_html(fail_html), unsafe_allow_html=True)
@@ -791,7 +791,7 @@ def render_comparison_card(result: Any) -> None:
 
     if strip_text:
         review_strip_html = f"""
-        <div style="border-top: 1px solid #E2E8F0; border-bottom: 1px solid #E2E8F0; padding: 4px 0; margin: 4px 0; color: #9A3412; font-size: 0.85rem; font-weight: 500; text-align: center; overflow-wrap: anywhere;">{strip_text}</div>
+        <div style="border-top: 1px solid #E2E8F0; border-bottom: 1px solid #E2E8F0; padding: 4px 0; margin: 4px 0; color: #9A3412; font-size: 0.875rem; font-weight: 500; text-align: center; overflow-wrap: anywhere;">{strip_text}</div>
         """
         st.markdown(_clean_html(review_strip_html), unsafe_allow_html=True)
 
@@ -847,15 +847,15 @@ def render_comparison_section(results: Union[ComparisonResult, List[Any]]) -> No
                         {ICONS["shield_check"]}
                     </div>
                     <div>
-                        <span style="font-size: 0.90rem; font-weight: 800; color: #064E3B; display: block;">
+                        <span style="font-size: 0.9375rem; font-weight: 700; color: #064E3B; display: block;">
                             Konsensus 100% Sepakat: Seluruh arsitektur ({len(ok_models)}/{len(models_list)}) mengonfirmasi mutu <u>{first_disp}</u>
                         </span>
-                        <span style="font-size: 0.74rem; color: #047857;">
+                        <span style="font-size: 0.75rem; color: #047857;">
                             Kesesuaian representasi fitur terkonfirmasi solid pada MobileNetV3, ShuffleNetV2, dan EfficientNet-B0.
                         </span>
                     </div>
                 </div>
-                <span style="font-size: 0.78rem; font-weight: 800; color: #047857; background: #FFFFFF; padding: 4px 10px; border-radius: 6px; border: 1px solid #A7F3D0; font-family: 'JetBrains Mono', monospace;">
+                <span style="font-size: 0.8125rem; font-weight: 700; color: #047857; background: #FFFFFF; padding: 4px 10px; border-radius: 6px; border: 1px solid #A7F3D0; font-family: 'JetBrains Mono', monospace;">
                     Rata-rata Skor Tertinggi: {avg_conf:.2f}%
                 </span>
             </div>
@@ -879,10 +879,10 @@ def render_comparison_section(results: Union[ComparisonResult, List[Any]]) -> No
                     {ICONS["target"]}
                 </div>
                 <div>
-                    <span style="font-size: 0.90rem; font-weight: 800; color: #312E81; display: block;">
+                    <span style="font-size: 0.9375rem; font-weight: 700; color: #312E81; display: block;">
                         Konsensus Bervariasi Antar Arsitektur
                     </span>
-                    <span style="font-size: 0.74rem; color: #4C1D95;">
+                    <span style="font-size: 0.75rem; color: #4C1D95;">
                         Terdapat divergensi representasi fitur antar model. Periksa skor relatif individual di bawah.
                     </span>
                 </div>
@@ -965,14 +965,14 @@ def render_visual_dictionary_deck() -> None:
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                     <div style="display: flex; align-items: center; gap: 5px;">
                         {ICONS["defect"]}
-                        <span style="font-size: 0.95rem; font-weight: 800; color: #BE123C;">Defect</span>
+                        <span style="font-size: 0.9375rem; font-weight: 700; color: #BE123C;">Defect</span>
                     </div>
-                    <span style="font-size: 0.65rem; background: #FFF1F2; color: #BE123C; font-weight: 700; padding: 2px 5px; border-radius: 4px;">Tolak Ekspor</span>
+                    <span style="font-size: 0.75rem; background: #FFF1F2; color: #BE123C; font-weight: 700; padding: 2px 5px; border-radius: 4px;">Tolak Ekspor</span>
                 </div>
-                <p style="font-size: 0.76rem; color: #475569; line-height: 1.35; margin-bottom: 10px;">
+                <p style="font-size: 0.75rem; color: #475569; line-height: 1.35; margin-bottom: 10px;">
                     Biji mengalami cacat fisik berat seperti lubang hama penggerek buah kopi (PBKo), pecah, hitam (black bean), berjamur, atau keriput.
                 </p>
-                <div style="background: #F8FAFC; border-radius: 6px; padding: 6px 8px; font-size: 0.70rem; color: #64748B;">
+                <div style="background: #F8FAFC; border-radius: 6px; padding: 6px 8px; font-size: 0.75rem; color: #64748B;">
                     <b>Ciri Kunci:</b> Diskolorasi gelap, lubang berdiameter &lt;1mm, tekstur rapuh.
                 </div>
             </div>
@@ -987,14 +987,14 @@ def render_visual_dictionary_deck() -> None:
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                     <div style="display: flex; align-items: center; gap: 5px;">
                         {ICONS["longberry"]}
-                        <span style="font-size: 0.95rem; font-weight: 800; color: #C2410C;">Longberry</span>
+                        <span style="font-size: 0.9375rem; font-weight: 700; color: #C2410C;">Longberry</span>
                     </div>
-                    <span style="font-size: 0.65rem; background: #FFF7ED; color: #C2410C; font-weight: 700; padding: 2px 5px; border-radius: 4px;">Spesialitas</span>
+                    <span style="font-size: 0.75rem; background: #FFF7ED; color: #C2410C; font-weight: 700; padding: 2px 5px; border-radius: 4px;">Spesialitas</span>
                 </div>
-                <p style="font-size: 0.76rem; color: #475569; line-height: 1.35; margin-bottom: 10px;">
+                <p style="font-size: 0.75rem; color: #475569; line-height: 1.35; margin-bottom: 10px;">
                     Varietas Arabika khusus dengan bentuk biji khas yang memanjang dan pipih melengkung. Populer di dataran tinggi Gayo dan Aceh.
                 </p>
-                <div style="background: #F8FAFC; border-radius: 6px; padding: 6px 8px; font-size: 0.70rem; color: #64748B;">
+                <div style="background: #F8FAFC; border-radius: 6px; padding: 6px 8px; font-size: 0.75rem; color: #64748B;">
                     <b>Ciri Kunci:</b> Rasio panjang-terhadap-lebar tinggi, ujung meruncing.
                 </div>
             </div>
@@ -1009,14 +1009,14 @@ def render_visual_dictionary_deck() -> None:
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                     <div style="display: flex; align-items: center; gap: 5px;">
                         {ICONS["peaberry"]}
-                        <span style="font-size: 0.95rem; font-weight: 800; color: #1D4ED8;">Peaberry</span>
+                        <span style="font-size: 0.9375rem; font-weight: 700; color: #1D4ED8;">Peaberry</span>
                     </div>
-                    <span style="font-size: 0.65rem; background: #EFF6FF; color: #2563EB; font-weight: 700; padding: 2px 5px; border-radius: 4px;">Kopi Lanang</span>
+                    <span style="font-size: 0.75rem; background: #EFF6FF; color: #2563EB; font-weight: 700; padding: 2px 5px; border-radius: 4px;">Kopi Lanang</span>
                 </div>
-                <p style="font-size: 0.76rem; color: #475569; line-height: 1.35; margin-bottom: 10px;">
+                <p style="font-size: 0.75rem; color: #475569; line-height: 1.35; margin-bottom: 10px;">
                     Biji tunggal bulat utuh tanpa belahan tengah. Terjadi karena pembuahan tunggal alami dalam ceri kopi (hanya 5–10% dari total panen).
                 </p>
-                <div style="background: #F8FAFC; border-radius: 6px; padding: 6px 8px; font-size: 0.70rem; color: #64748B;">
+                <div style="background: #F8FAFC; border-radius: 6px; padding: 6px 8px; font-size: 0.75rem; color: #64748B;">
                     <b>Ciri Kunci:</b> Bentuk oval bulat seperti kacang polong, celah tengah dangkal.
                 </div>
             </div>
@@ -1031,14 +1031,14 @@ def render_visual_dictionary_deck() -> None:
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                     <div style="display: flex; align-items: center; gap: 5px;">
                         {ICONS["premium"]}
-                        <span style="font-size: 0.95rem; font-weight: 800; color: #047857;">Premium</span>
+                        <span style="font-size: 0.9375rem; font-weight: 700; color: #047857;">Premium</span>
                     </div>
-                    <span style="font-size: 0.65rem; background: #ECFDF5; color: #047857; font-weight: 700; padding: 2px 5px; border-radius: 4px;">Grade 1 Utama</span>
+                    <span style="font-size: 0.75rem; background: #ECFDF5; color: #047857; font-weight: 700; padding: 2px 5px; border-radius: 4px;">Grade 1 Utama</span>
                 </div>
-                <p style="font-size: 0.76rem; color: #475569; line-height: 1.35; margin-bottom: 10px;">
+                <p style="font-size: 0.75rem; color: #475569; line-height: 1.35; margin-bottom: 10px;">
                     Biji mutu pertama dengan bentuk fisik simetris, belahan tengah rapi, densitas padat seragam, dan bersih dari segala cacat primer maupun sekunder.
                 </p>
-                <div style="background: #F8FAFC; border-radius: 6px; padding: 6px 8px; font-size: 0.70rem; color: #64748B;">
+                <div style="background: #F8FAFC; border-radius: 6px; padding: 6px 8px; font-size: 0.75rem; color: #64748B;">
                     <b>Ciri Kunci:</b> Permukaan mulus, warna hijau kebiruan segar, ukuran seragam.
                 </div>
             </div>
@@ -1118,33 +1118,33 @@ def render_idle_state() -> None:
         margin-top: 10px;
         box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 2px 8px -1px rgba(15, 23, 42, 0.03);
     ">
-        <h4 style="margin: 0 0 12px 0; font-size: 0.90rem; font-weight: 800; color: #0F172A;">
+        <h4 style="margin: 0 0 12px 0; font-size: 0.9375rem; font-weight: 700; color: #0F172A;">
             Alur Kerja Pipeline Klasifikasi Mutu Kopi:
         </h4>
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px;">
             <div style="background: #F8FAFC; border: 1px solid #E2E8F0; padding: 10px 12px; border-radius: 8px;">
                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
-                    <span style="font-size: 0.68rem; font-weight: 700; color: #4E36E2; text-transform: uppercase;">Langkah 1</span>
+                    <span style="font-size: 0.75rem; font-weight: 700; color: #4E36E2; text-transform: uppercase;">Langkah 1</span>
                     <div style="color: #4E36E2;">{ICONS["upload_cloud"]}</div>
                 </div>
-                <h5 style="margin: 2px 0 2px 0; font-size: 0.82rem; font-weight: 700; color: #0F172A;">Unggah Citra</h5>
-                <p style="margin: 0; font-size: 0.72rem; color: #64748B; line-height: 1.35;">Upload foto biji kopi (JPG/PNG/WEBP). Resolusi otomatis dinormalisasi.</p>
+                <h5 style="margin: 2px 0 2px 0; font-size: 0.8125rem; font-weight: 700; color: #0F172A;">Unggah Citra</h5>
+                <p style="margin: 0; font-size: 0.75rem; color: #64748B; line-height: 1.35;">Upload foto biji kopi (JPG/PNG/WEBP). Resolusi otomatis dinormalisasi.</p>
             </div>
             <div style="background: #F8FAFC; border: 1px solid #E2E8F0; padding: 10px 12px; border-radius: 8px;">
                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
-                    <span style="font-size: 0.68rem; font-weight: 700; color: #2563EB; text-transform: uppercase;">Langkah 2</span>
+                    <span style="font-size: 0.75rem; font-weight: 700; color: #2563EB; text-transform: uppercase;">Langkah 2</span>
                     <div style="color: #2563EB;">{ICONS["cpu"]}</div>
                 </div>
-                <h5 style="margin: 2px 0 2px 0; font-size: 0.82rem; font-weight: 700; color: #0F172A;">Ekstraksi Fitur</h5>
-                <p style="margin: 0; font-size: 0.72rem; color: #64748B; line-height: 1.35;">Ekstraksi representasi penultimate layer 1024-d/1280-d via PyTorch CNN.</p>
+                <h5 style="margin: 2px 0 2px 0; font-size: 0.8125rem; font-weight: 700; color: #0F172A;">Ekstraksi Fitur</h5>
+                <p style="margin: 0; font-size: 0.75rem; color: #64748B; line-height: 1.35;">Ekstraksi representasi penultimate layer 1024-d/1280-d via PyTorch CNN.</p>
             </div>
             <div style="background: #F8FAFC; border: 1px solid #E2E8F0; padding: 10px 12px; border-radius: 8px;">
                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
-                    <span style="font-size: 0.68rem; font-weight: 700; color: #047857; text-transform: uppercase;">Langkah 3</span>
+                    <span style="font-size: 0.75rem; font-weight: 700; color: #047857; text-transform: uppercase;">Langkah 3</span>
                     <div style="color: #047857;">{ICONS["target"]}</div>
                 </div>
-                <h5 style="margin: 2px 0 2px 0; font-size: 0.82rem; font-weight: 700; color: #0F172A;">Evaluasi SVM</h5>
-                <p style="margin: 0; font-size: 0.72rem; color: #64748B; line-height: 1.35;">Klasifikasi margin RBF dan kalkulasi skor relatif Softmax multi-kelas.</p>
+                <h5 style="margin: 2px 0 2px 0; font-size: 0.8125rem; font-weight: 700; color: #0F172A;">Evaluasi SVM</h5>
+                <p style="margin: 0; font-size: 0.75rem; color: #64748B; line-height: 1.35;">Klasifikasi margin RBF dan kalkulasi skor relatif Softmax multi-kelas.</p>
             </div>
         </div>
     </div>

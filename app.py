@@ -66,11 +66,11 @@ st.markdown(
             <div style="display: flex; align-items: center; justify-content: center; color: #4E36E2; line-height: 0;">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: block;"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
             </div>
-            <h3 style="margin: 0; padding: 0; font-size: 0.95rem; font-weight: 800; color: #0F172A; letter-spacing: -0.02em; line-height: 1.2; display: inline-flex; align-items: center;">
+            <h3 style="margin: 0; padding: 0; font-size: 0.9375rem; font-weight: 700; color: #0F172A; letter-spacing: -0.02em; line-height: 1.2; display: inline-flex; align-items: center;">
                 Studio Unggah & Inspeksi Citra
             </h3>
         </div>
-        <span style="font-size: 0.64rem; line-height: 1.2; color: #475569; font-weight: 600; background: #F1F5F9; border: 1px solid #E2E8F0; padding: 1px 6px; border-radius: 6px; font-family: 'JetBrains Mono', monospace; display: inline-flex; align-items: center;">
+        <span style="font-size: 0.75rem; line-height: 1.2; color: #475569; font-weight: 600; background: #F1F5F9; border: 1px solid #E2E8F0; padding: 1px 6px; border-radius: 6px; font-family: 'JetBrains Mono', monospace; display: inline-flex; align-items: center;">
             Max 10 MB • Auto-Normalized 224px
         </span>
     </div>
@@ -106,10 +106,10 @@ with col_meta:
                 <div style="color: #475569; margin-bottom: 6px;">
                     <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
                 </div>
-                <span style="font-size: 0.85rem; font-weight: 700; color: #334155; margin-bottom: 3px;">
+                <span style="font-size: 0.875rem; font-weight: 700; color: #334155; margin-bottom: 3px;">
                     Pratinjau Citra Belum Tersedia
                 </span>
-                <span style="font-size: 0.72rem; color: #475569; max-width: 280px; line-height: 1.4;">
+                <span style="font-size: 0.75rem; color: #475569; max-width: 280px; line-height: 1.4;">
                     Pilih atau jatuhkan berkas foto biji kopi pada zona drop di sebelah kiri untuk inspeksi dimensi dan normalisasi tensor.
                 </span>
             </div>

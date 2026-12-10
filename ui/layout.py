@@ -84,10 +84,10 @@ def setup_page_config() -> None:
 
     /* Header-specific responsive rules stay beside header markup. */
     @media (max-width: 600px) {
-        .brand-title { font-size: 1.05rem !important; }
-        .brand-version { font-size: 0.58rem !important; padding: 3px 6px !important; }
-        .brand-subtitle { font-size: 0.68rem !important; line-height: 1.2 !important; }
-        .brand-copy > p:nth-of-type(2) { font-size: 0.68rem !important; }
+        .brand-title { font-size: 1.125rem !important; }
+        .brand-version { font-size: 0.75rem !important; padding: 3px 6px !important; }
+        .brand-subtitle { font-size: 0.75rem !important; line-height: 1.2 !important; }
+        .brand-copy > p:nth-of-type(2) { font-size: 0.75rem !important; }
         .brand-identity-row { gap: 5px !important; align-items: center !important; }
         .brand-identity-row .brand-version { align-self: center !important; margin-top: 0 !important; }
         .brand-copy { flex-basis: 0 !important; gap: 2px !important; }
@@ -128,11 +128,11 @@ def setup_page_config() -> None:
     }
     div[data-testid="stTabs"] [data-testid="stTab"] {
         font-family: var(--font-sans);
-        font-size: 0.82rem;
+        font-size: 0.8125rem;
         font-weight: 600;
         color: #475569;
-        border-radius: 7px;
-        padding: 6px 14px;
+        border-radius: 8px;
+        padding: 8px 16px;
         border: none;
         background: transparent;
         transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
@@ -163,7 +163,7 @@ def setup_page_config() -> None:
     }
     div[data-testid="stMetricLabel"] {
         font-family: var(--font-sans) !important;
-        font-size: 0.70rem !important;
+        font-size: 0.75rem !important;
         font-weight: 700 !important;
         text-transform: uppercase;
         letter-spacing: 0.06em;
@@ -389,14 +389,14 @@ def render_header() -> None:
           {SVG_ICONS["logo"]}
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap;min-width:0;min-height:46px;">
-          <h1 class="brand-title" style="white-space:nowrap;margin:0;font-size:1.7rem;line-height:1.2;font-weight:800;color:#0F172A;letter-spacing:-.03em;">Arabica Vision AI</h1>
-          <span class="brand-version" style="white-space:nowrap;background:rgba(112, 71, 235, 0.08);color:#5B32D9;font-size:.68rem;font-weight:700;padding:3px 7px;border-radius:9999px;border:1px solid rgba(112, 71, 235, 0.25);font-family:'JetBrains Mono',monospace;">v2.5 • Studio</span>
+          <h1 class="brand-title" style="white-space:nowrap;margin:0;font-size:1.625rem;line-height:1.2;font-weight:700;color:#0F172A;letter-spacing:-.03em;">Arabica Vision AI</h1>
+          <span class="brand-version" style="white-space:nowrap;background:rgba(112, 71, 235, 0.08);color:#5B32D9;font-size:.75rem;font-weight:700;padding:3px 7px;border-radius:9999px;border:1px solid rgba(112, 71, 235, 0.25);font-family:'JetBrains Mono',monospace;">v2.5 • Studio</span>
         </div>
       </div>
-      <p style="display:flex;align-items:center;gap:6px;margin:8px 0 0 58px;font-size:.72rem;line-height:1.3;color:#475569;font-weight:700;"><span aria-hidden="true" style="width:15px;height:15px;display:inline-flex;flex:0 0 15px;align-items:center;justify-content:center;color:#7047EB;">{SVG_ICONS["coffee"]}</span><span>Studio Unggah Inspeksi Citra</span></p>
-      <p style="margin:4px 0 0 58px;font-size:.84rem;line-height:1.4;color:#64748B;font-weight:500;">Analisis mutu biji kopi Arabika dengan evaluasi CNN–SVM</p>
+      <p style="display:flex;align-items:center;gap:6px;margin:8px 0 0 58px;font-size:.75rem;line-height:1.3;color:#475569;font-weight:700;"><span aria-hidden="true" style="width:15px;height:15px;display:inline-flex;flex:0 0 15px;align-items:center;justify-content:center;color:#7047EB;">{SVG_ICONS["coffee"]}</span><span>Studio Unggah Inspeksi Citra</span></p>
+      <p style="margin:4px 0 0 58px;font-size:.875rem;line-height:1.4;color:#64748B;font-weight:500;">Analisis mutu biji kopi Arabika dengan evaluasi CNN–SVM</p>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:16px 0 0;padding-top:13px;border-top:1px solid #F1F5F9;">
-        <span style="font-size:.76rem;color:#64748B;line-height:1.5;">Alur analisis: unggah citra · periksa metadata · tinjau hasil klasifikasi</span>
+        <span style="font-size:.75rem;color:#64748B;line-height:1.5;">Alur analisis: unggah citra · periksa metadata · tinjau hasil klasifikasi</span>
       </div>
     </div>
     """
@@ -421,10 +421,10 @@ def render_sidebar() -> str:
                 {SVG_ICONS["sparkle"]}
             </div>
             <div>
-                <h3 style="margin: 0; font-size: 0.95rem; font-weight: 800; color: #0F172A; letter-spacing: -0.02em;">
+                <h3 style="margin: 0; font-size: 0.9375rem; font-weight: 700; color: #0F172A; letter-spacing: -0.02em;">
                     Inspector Studio
                 </h3>
-                <span style="font-size: 0.70rem; color: #64748B; font-weight: 500;">
+                <span style="font-size: 0.75rem; color: #64748B; font-weight: 500;">
                     Kontrol Evaluasi Inferensi
                 </span>
             </div>
@@ -453,13 +453,13 @@ def render_sidebar() -> str:
             border-radius: 10px;
             box-shadow: 0 1px 2px rgba(15, 23, 42, 0.02);
         ">
-            <span style="font-size: 0.68rem; color: #64748B; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; display: flex; align-items: center; gap: 5px; margin-bottom: 6px;">
+            <span style="font-size: 0.75rem; color: #64748B; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; display: flex; align-items: center; gap: 5px; margin-bottom: 6px;">
                 {SVG_ICONS["database"]} Dataset USK-Coffee
             </span>
-            <div style="font-size: 0.82rem; font-weight: 700; color: #0F172A; margin-bottom: 2px;">
+            <div style="font-size: 0.8125rem; font-weight: 700; color: #0F172A; margin-bottom: 2px;">
                 Arabika Gayo & Aceh
             </div>
-            <div style="font-size: 0.72rem; color: #64748B; line-height: 1.35;">
+            <div style="font-size: 0.75rem; color: #64748B; line-height: 1.35;">
                 Defect • Longberry • Peaberry • Premium
             </div>
         </div>
@@ -492,14 +492,14 @@ def render_footer() -> None:
     renders as its own container, which is how a grey line escaped the band.
     """
     footer_html = f"""
-    <div style="width: 100%;box-sizing: border-box;border-top: 1px solid #E2E8F0;margin: 18px 0 0 0;padding: 18px clamp(12px, 4vw, 24px) 14px clamp(12px, 4vw, 24px);text-align: center;color: #475569;font-size: 0.80rem;display: flex;flex-direction: column;gap: 6px;align-items: center;">
+    <div style="width: 100%;box-sizing: border-box;border-top: 1px solid #E2E8F0;margin: 18px 0 0 0;padding: 18px clamp(12px, 4vw, 24px) 14px clamp(12px, 4vw, 24px);text-align: center;color: #475569;font-size: 0.8125rem;display: flex;flex-direction: column;gap: 6px;align-items: center;">
         <div style="display: flex;align-items: center;justify-content: center;flex-wrap: wrap;gap: 8px;font-weight: 700;color: #0F172A;">
             <div style="width: 20px;height: 20px;flex-shrink: 0;display: inline-flex;align-items: center;justify-content: center;">{SVG_ICONS["logo"]}</div>
             <span style="color: #0F172A;">Arabica Vision AI Studio</span>
             <span style="color: #475569;">•</span>
             <span style="font-weight: 500;color: #475569;">Multi-Backbone Transfer Learning Engine</span>
         </div>
-        <span style="font-size: 0.72rem;color: #475569;font-family: 'JetBrains Mono', monospace;">PyTorch 2.0 • Scikit-Learn • Streamlit • Altair Graphics • Zero Memory Leak</span>
+        <span style="font-size: 0.75rem;color: #475569;font-family: 'JetBrains Mono', monospace;">PyTorch 2.0 • Scikit-Learn • Streamlit • Altair Graphics • Zero Memory Leak</span>
     </div>
     """
     st.markdown(_clean_html(footer_html), unsafe_allow_html=True)
