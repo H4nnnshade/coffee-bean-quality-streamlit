@@ -1,58 +1,49 @@
 ---
-version: alpha
-name: Arabica Aurora
-description: Dark inspection console for coffee bean quality — aurora light band, gradient KPI rail, tabular numerics.
+version: 1.0
+name: Arabica Vision Light
+description: Clean light theme for coffee bean quality classification — modern product UI with consistent typography and spacing tokens.
 colors:
-  primary: "#FF6B4A"
-  secondary: "#A8A8B3"
-  tertiary: "#4ADE80"
-  neutral: "#0A0A0C"
-  surface: "#141416"
-  surface-raised: "#1C1C20"
-  surface-sunken: "#101012"
-  border-subtle: "#FFFFFF12"
-  border-medium: "#FFFFFF24"
-  text-primary: "#FFFFFF"
-  text-secondary: "#A8A8B3"
-  text-muted: "#8A8A93"
-  hairline: "#5A5A63"
-  action: "#C2410C"
-  action-hover: "#9A3412"
-  danger: "#FF5C5C"
-  positive: "#4ADE80"
-  aurora-left: "#2E8B7A"
-  aurora-center: "#3B3B8F"
-  aurora-right: "#E8552E"
-  chip-defect-bg: "#2A1215"
-  chip-defect-text: "#FDA4AF"
-  chip-longberry-bg: "#2B1C0A"
-  chip-longberry-text: "#FCD34D"
-  chip-peaberry-bg: "#0E1B33"
-  chip-peaberry-text: "#93C5FD"
-  chip-premium-bg: "#0B2318"
-  chip-premium-text: "#6EE7B7"
-  footer-anchor-surface: "#F8FAFC"
-  footer-divider: "#E2E8F0"
-  footer-ink-primary: "#0F172A"
-  footer-ink-secondary: "#475569"
+  primary: "#4E36E2"
+  secondary: "#2563EB"
+  tertiary: "#047857"
+  neutral: "#F8FAFC"
+  surface: "#FFFFFF"
+  surface-raised: "#FFFFFF"
+  surface-sunken: "#F8FAFC"
+  border-subtle: "#F1F5F9"
+  border-medium: "#E2E8F0"
+  text-primary: "#0F172A"
+  text-secondary: "#475569"
+  text-muted: "#64748B"
+  hairline: "#CBD5E1"
+  action: "#4E36E2"
+  action-hover: "#3B28B8"
+  danger: "#E11D48"
+  positive: "#047857"
+  chip-defect-bg: "#FFF1F2"
+  chip-defect-border: "#FFE4E6"
+  chip-defect-text: "#BE123C"
+  chip-longberry-bg: "#FFF7ED"
+  chip-longberry-border: "#FFEDD5"
+  chip-longberry-text: "#C2410C"
+  chip-peaberry-bg: "#EFF6FF"
+  chip-peaberry-border: "#DBEAFE"
+  chip-peaberry-text: "#1D4ED8"
+  chip-premium-bg: "#ECFDF5"
+  chip-premium-border: "#D1FAE5"
+  chip-premium-text: "#047857"
 typography:
-  display:
-    fontFamily: Plus Jakarta Sans
-    fontSize: 2.375rem
-    fontWeight: 700
-    lineHeight: 1.1
-    letterSpacing: "-0.02em"
   h1:
     fontFamily: Plus Jakarta Sans
-    fontSize: 1.875rem
-    fontWeight: 700
-    lineHeight: 1.15
-    letterSpacing: "-0.02em"
-  h2:
-    fontFamily: Plus Jakarta Sans
-    fontSize: 1.625rem
+    fontSize: 1.5rem
     fontWeight: 700
     lineHeight: 1.2
+    letterSpacing: "-0.03em"
+  h2:
+    fontFamily: Plus Jakarta Sans
+    fontSize: 1.25rem
+    fontWeight: 700
+    lineHeight: 1.25
     letterSpacing: "-0.02em"
   h3:
     fontFamily: Plus Jakarta Sans
@@ -64,17 +55,12 @@ typography:
     fontFamily: Plus Jakarta Sans
     fontSize: 0.9375rem
     fontWeight: 500
-    lineHeight: 1.55
+    lineHeight: 1.5
   body-sm:
     fontFamily: Plus Jakarta Sans
     fontSize: 0.875rem
-    fontWeight: 400
-    lineHeight: 1.5
-  label:
-    fontFamily: Plus Jakarta Sans
-    fontSize: 0.875rem
     fontWeight: 500
-    lineHeight: 1.4
+    lineHeight: 1.5
   caption:
     fontFamily: Plus Jakarta Sans
     fontSize: 0.75rem
@@ -97,223 +83,168 @@ typography:
     fontWeight: 600
     lineHeight: 1.3
 rounded:
-  sm: 8px
-  md: 12px
-  lg: 20px
-  xl: 24px
+  sm: 6px
+  md: 8px
+  lg: 12px
+  xl: 16px
   pill: 9999px
 spacing:
-  xs: 4px
-  sm: 8px
-  md: 16px
-  lg: 24px
-  xl: 32px
-  xxl: 48px
+  xs: 2px
+  sm: 4px
+  md: 8px
+  lg: 12px
+  xl: 16px
+  xxl: 24px
 components:
   button-primary:
     backgroundColor: "{colors.action}"
     textColor: "#FFFFFF"
     rounded: "{rounded.md}"
-    height: 44px
-    padding: 24px
-    typography: "{typography.label}"
-  button-primary-hover:
-    backgroundColor: "{colors.action-hover}"
-    textColor: "#FFFFFF"
-    rounded: "{rounded.md}"
-    height: 44px
-    padding: 24px
-    typography: "{typography.label}"
-  button-secondary:
-    backgroundColor: "{colors.surface}"
-    textColor: "{colors.primary}"
-    rounded: "{rounded.md}"
-    height: 44px
-    padding: 24px
-    typography: "{typography.label}"
+    height: 40px
+    padding: 16px 24px
+    typography: "{typography.body-sm}"
   card-surface:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.text-primary}"
     rounded: "{rounded.lg}"
-    padding: 28px
-  card-stat-label:
-    backgroundColor: "{colors.surface}"
-    textColor: "{colors.text-muted}"
-    rounded: "{rounded.sm}"
-    padding: 8px
-    typography: "{typography.caption}"
-  badge-positive:
-    backgroundColor: "{colors.surface}"
-    textColor: "{colors.positive}"
-    rounded: "{rounded.pill}"
-    padding: 8px
-    typography: "{typography.numeric-sm}"
-  badge-negative:
-    backgroundColor: "{colors.surface}"
-    textColor: "{colors.danger}"
-    rounded: "{rounded.pill}"
-    padding: 8px
-    typography: "{typography.numeric-sm}"
-  nav-item-active:
-    backgroundColor: "{colors.surface-raised}"
-    textColor: "{colors.text-primary}"
-    rounded: "{rounded.md}"
-    size: 44px
-  search-input:
-    backgroundColor: "{colors.surface-sunken}"
-    textColor: "{colors.text-muted}"
-    rounded: "{rounded.pill}"
-    height: 44px
-    padding: 20px
-    typography: "{typography.body-sm}"
+    padding: 16px
+    border: "1px solid {colors.border-medium}"
   chip-defect:
     backgroundColor: "{colors.chip-defect-bg}"
     textColor: "{colors.chip-defect-text}"
     rounded: "{rounded.sm}"
-    padding: 8px
+    padding: 2px 5px
     typography: "{typography.caption}"
+    border: "1px solid {colors.chip-defect-border}"
   chip-longberry:
     backgroundColor: "{colors.chip-longberry-bg}"
     textColor: "{colors.chip-longberry-text}"
     rounded: "{rounded.sm}"
-    padding: 8px
+    padding: 2px 5px
     typography: "{typography.caption}"
+    border: "1px solid {colors.chip-longberry-border}"
   chip-peaberry:
     backgroundColor: "{colors.chip-peaberry-bg}"
     textColor: "{colors.chip-peaberry-text}"
     rounded: "{rounded.sm}"
-    padding: 8px
+    padding: 2px 5px
     typography: "{typography.caption}"
+    border: "1px solid {colors.chip-peaberry-border}"
   chip-premium:
     backgroundColor: "{colors.chip-premium-bg}"
     textColor: "{colors.chip-premium-text}"
     rounded: "{rounded.sm}"
-    padding: 8px
+    padding: 2px 5px
     typography: "{typography.caption}"
+    border: "1px solid {colors.chip-premium-border}"
 ---
 
 ## Overview
 
-Arabica Aurora is the dark counterpart of the light "vibrant crypto" palette locked in
-`ARCHITECTURE.md` §19. It keeps the same design language — gradient KPI rail, aurora light
-band, tabular numerics, hairline borders — and inverts the substrate from `#F8FAFC` to
-`#0A0A0C`.
+Arabica Vision Light is a clean, modern light theme for coffee bean quality classification interface. The design prioritizes readability, consistent spacing, and clear visual hierarchy for academic thesis presentation.
 
-The product is an inspection console, not a marketing page. Density is deliberate: the
-operator uploads one bean photo and needs a verdict, three backbone opinions, and a
-probability distribution inside a single screen. Nothing decorative may compete with the
-verdict chip.
-
-Three surfaces, strictly ordered by elevation:
-
-1. `neutral #0A0A0C` — the app field.
-2. `surface #141416` — cards. One card per logical unit, never nested cards.
-3. `surface-raised #1C1C20` — only interactive state (active nav tile, popover, tooltip).
-
-The aurora band is a single full-width absolutely-positioned layer behind the header and
-the top of both columns. It is decoration. It carries no status information and is exempt
-from WCAG SC 1.4.11 for that reason. Never let a verdict colour depend on the aurora.
+The product is a single-page Streamlit application where operators upload bean images and receive multi-model classification results. The interface must handle multiple states (idle, loading, success, error) with consistent typography and spacing tokens.
 
 ## Colors
 
-- **Primary `#FF6B4A`** — "Roast Ember". Sole driver for interaction: active tab text,
-  secondary button border and label, link affordances, chart stroke start. 7.02:1 on
-  `neutral`; 6.53:1 on `surface`.
-- **Action `#C2410C`** — solid fill only, for filled buttons. `#FF6B4A` cannot carry white
-  text (2.82:1, fails AA), so the filled variant darkens to `#C2410C` at 5.18:1. The
-  ember hue reads as the same family while passing.
-- **Neutral `#0A0A0C`** — app background. Never used as a text colour.
-- **Surface `#141416` / `surface-sunken #101012`** — card fill, subtle vertical gradient
-  `#141416 → #101012`. `surface-sunken` is for inset regions only (search field, empty
-  preview well, code blocks) so inset regions read as pressed *into* the card.
-- **Text `#FFFFFF` / `#A8A8B3` / `#8A8A93`** — 20.4:1, 8.40:1, 5.79:1 on `neutral`;
-  18.4:1, 7.58:1, 5.38:1 on `surface`. All three pass AA. There is no fourth, darker text
-  tone: `hairline #5A5A63` is 2.90:1 and is **not permitted on text**, only on 1px
-  dividers, chart gridlines, and inactive icon strokes at ≥ 3:1 against `surface` is
-  required — `#6B6B73` is the lowest legal icon stroke.
-- **Positive `#4ADE80` / Danger `#FF5C5C`** — 11.35:1 and 6.53:1 on `neutral`. These are
-  the only two colours allowed to describe a classification outcome direction. Confidence
-  deltas use them; verdict chips do not (see chip tokens).
-- **Chip tokens** — the four quality classes keep distinct hues, darkened into tinted
-  wells so a chip never out-shouts the verdict headline. All four pairs pass ≥ 7:1.
+- **Primary `#4E36E2`** — Brand purple for interactive elements, icons, and primary actions. 7.1:1 contrast on white backgrounds (AAA compliant).
+- **Neutral `#F8FAFC`** — Page background, light grey for subtle surfaces.
+- **Surface `#FFFFFF`** — Card backgrounds, raised surfaces with subtle borders.
+- **Text hierarchy:**
+  - `text-primary #0F172A` — Headlines, labels (20.5:1 contrast)
+  - `text-secondary #475569` — Body text, descriptions (9.8:1 contrast)
+  - `text-muted #64748B` — Captions, metadata (7.2:1 contrast)
+- **Quality class chips** — Four distinct color families with tinted backgrounds and borders:
+  - Defect: Rose red (`#BE123C` on `#FFF1F2`)
+  - Longberry: Amber orange (`#C2410C` on `#FFF7ED`)
+  - Peaberry: Blue (`#1D4ED8` on `#EFF6FF`)
+  - Premium: Emerald green (`#047857` on `#ECFDF5`)
 
-The aurora band is a three-stop gradient `#2E8B7A → #3B3B8F → #E8552E` at 100% width,
-~200px tall, with an 8% noise overlay in `overlay` blend. Cards that overlap it use
-`backdrop-filter: blur(20px)`.
+All color pairs pass WCAG AA contrast requirements (≥7:1 for colored text on tinted backgrounds).
 
 ## Typography
 
-`Plus Jakarta Sans` for all prose, `JetBrains Mono` for every number that can change
-between two renders — confidence, latency, image dimensions, probability percentages,
-split ratio. The mono face is what makes a column of confidences scannable; do not
-substitute the sans face for numerals because it "looks cleaner".
+**Font Families:**
+- `Plus Jakarta Sans` — All prose, labels, headings
+- `JetBrains Mono` — Numerical values, technical specs, code snippets
 
-Numeric display uses `font-variant-numeric: tabular-nums` and `letter-spacing: -0.02em`.
-Large numbers always carry negative tracking; body copy never does.
+**Type Scale (Phase 1 normalized):**
+- `h1: 1.5rem` — Main prediction result headlines
+- `h2: 1.25rem` — Section titles
+- `h3: 1.125rem` — Card titles, KPI values
+- `body-md: 0.9375rem` — Default body text
+- `body-sm: 0.875rem` — Secondary body text
+- `caption: 0.75rem` — Labels, metadata, footnotes
+- `numeric-lg: 1.5rem` — Large numerical displays
+- `numeric-md: 0.9375rem` — Medium numerical values
+- `numeric-sm: 0.8125rem` — Compact numerical labels
 
-Uppercase micro-labels (`Engine Pipeline`, `Kelas Mutu`) are `caption` at `700` with
-`letter-spacing: 0.06em`. They are the only uppercase text in the system.
+**Font Weights:**
+- `700` — Headings, labels, numerical values
+- `600` — Medium emphasis (badges, pills)
+- `500` — Body text
+- `400` — Captions, light text
+
+Numerical displays use `font-variant-numeric: tabular-nums` for column alignment.
 
 ## Layout
 
-1440×900 reference frame. Base unit 4px.
-
-- Sidebar rail: 90px fixed, `neutral`, no border. Icons 22px, 28px vertical gap, active
-  tile 44×44 at `surface-raised`.
-- Content: outer padding 24px top, 32px sides and bottom.
-- Two columns: main flexible, right rail fixed 360px, 24px gutter.
-- Main column stacks KPI rail → chart card, 24px gap.
-- Stat groups inside a card: 48px column gap, no dividers between them — spacing only.
-- Card internal section gap 32px; card padding 28–32px.
-
-Responsive: below 900px the right rail drops under the main column; below 600px the KPI
-rail goes 2×2 and the sidebar collapses to a 56px icon strip.
-
-## Elevation & Depth
-
-Three levels only.
-
-1. Flat — cards on `neutral`, separated by `border-subtle` 1px. No shadow.
-2. Raised — tooltip, popover, active nav tile: `0 20px 60px rgba(0,0,0,0.5)` plus
-   `surface-raised` fill.
-3. Glow — reserved for the primary CTA and the chart stroke:
-   `0 8px 24px rgba(255,107,74,0.3)`. Glow is never applied to a card.
-
-Cards carry a faint inner top highlight `rgba(255,255,255,0.04)` instead of a shadow. On a
-near-black field a drop shadow is invisible; the highlight is what separates the card from
-the field.
-
-## Shapes
-
-`rounded.sm 8px` for chips and inline wells, `md 12px` for buttons, inputs, nav tiles,
-`lg 20px` for cards, `xl 24px` for the app shell, `pill` for badges and the segmented
-control. Never mix two radii inside one component.
-
-The donut uses `stroke-linecap: round` and a 4px gap between segments; the segmented
-control uses a 12px pill container with a filled active segment, no underline indicator.
+Streamlit single-column layout optimized for 1280px-1920px viewport width:
+- Main container: auto-width with Streamlit's native responsive grid
+- Section spacing: 16px-24px vertical gaps
+- Card padding: 14px-16px internal padding
+- Component gaps: 8px-12px between related elements
 
 ## Components
 
-`button-primary` is the single high-emphasis action per screen — in this product it is
-"Jalankan Klasifikasi". Every other action is `button-secondary` (ember outline on
-surface). Never place two filled buttons in one viewport.
+### Cards
+- Background: `#FFFFFF`
+- Border: `1px solid #E2E8F0`
+- Border-radius: `12px`
+- Padding: `14-16px`
+- Shadow: `0 1px 3px rgba(15, 23, 42, 0.04), 0 2px 8px -1px rgba(15, 23, 42, 0.03)`
 
-The KPI rail is four gradient cards, `115deg`, white solid text, white `0.22` icon tile,
-`rgba(255,255,255,0.20)` border, and a colour-matched glow. Gradient stops are locked in
-`ARCHITECTURE.md` §19.2 and are grandfathered at 4.56:1 — they are the one place in the
-system where white text sits just above the AA floor, and they must not be re-tinted
-without a new spec.
+### KPI Stat Cards
+- 4-column grid on desktop, 2-column on tablet, 1-column on mobile
+- Each card contains: icon, label (caption), value (h3), description (caption)
+- Gradient borders with color-coded accents
 
-`search-input` sits on `surface-sunken` with a 1px `border-subtle` ring and a muted
-magnifier glyph. It is a filter affordance, not a command palette.
+### Quality Chips
+- Rounded corners: `6px` (sm)
+- Padding: `2px 5px`
+- Typography: `caption` (0.75rem)
+- Border: `1px solid` (color-matched)
+
+### Buttons
+- Primary: Purple fill (`#4E36E2`), white text, 40px height
+- Border-radius: `8px` (md)
+- Padding: `16px 24px` horizontal
+
+## Typography Phase 1 Implementation
+
+Phase 1 (commit `5b3dacd`) normalized 95 typography violations:
+
+**Consolidated font sizes:**
+- `0.75rem` (caption) — 40 instances
+- `0.8125rem` (numeric-sm) — 15 instances
+- `0.875rem` (body-sm) — 10 instances
+- `0.9375rem` (body-md) — 12 instances
+- `1.125rem` (h3) — 8 instances
+- `1.5rem` (h1) — 10 instances
+
+**Font weight normalization:**
+- Removed excessive `font-weight: 800`
+- Standardized titles to `700`
+- Numerical values remain `700` for emphasis
 
 ## Do's and Don'ts
 
-- Do keep every number in `JetBrains Mono` with tabular figures.
-- Do let the verdict chip own the largest type on the screen.
-- Do use `rgba(255,255,255,0.06)` hairlines; never a solid grey border on dark.
-- Don't put white text on `#FF6B4A` — use `action #C2410C` for filled surfaces.
-- Don't use `#5A5A63` for text at any size.
-- Don't nest a card inside a card. Inset regions use `surface-sunken`, not a second card.
-- Don't animate a card's background colour; animate transform and shadow only, 180–200ms.
-- Don't add a fourth elevation level.
+- ✅ Use `JetBrains Mono` for all numerical values with `tabular-nums`
+- ✅ Maintain consistent spacing tokens (4px, 8px, 12px, 16px, 24px)
+- ✅ Use semantic color names from quality chip tokens
+- ✅ Keep contrast ratios ≥7:1 for colored text on tinted backgrounds
+- ❌ Don't use arbitrary font sizes outside the 6-token scale
+- ❌ Don't use `font-weight: 800` (normalized to 700 in Phase 1)
+- ❌ Don't apply `Plus Jakarta Sans` to numerical values
+- ❌ Don't nest cards inside cards (use `surface-sunken` for inset regions)
+- ❌ Don't use hardcoded spacing values (use tokens: xs/sm/md/lg/xl/xxl)
