@@ -131,13 +131,13 @@ def render_kpi_metrics_bar(selected_split: str = DEFAULT_SPLIT) -> str:
                 transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
             ">
                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
-                    <span style="font-size: 0.68rem; font-weight: 700; color: #FFFFFF; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45); text-transform: uppercase; letter-spacing: 0.06em;">Engine Pipeline</span>
+                    <span style="font-size: 0.75rem; font-weight: 700; color: #FFFFFF; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45); text-transform: uppercase; letter-spacing: 0.06em;">Engine Pipeline</span>
                     <div style="width: 24px; height: 24px; border-radius: 8px; background: rgba(255, 255, 255, 0.22); color: #FFFFFF; display: flex; align-items: center; justify-content: center;">
                         {ICONS['cpu']}
                     </div>
                 </div>
-                <div style="font-size: 1.15rem; font-weight: 800; color: #FFFFFF; letter-spacing: -0.02em;">3 Models Active</div>
-                <div style="font-size: 0.72rem; color: #FFFFFF; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45); margin-top: 1px;">Penultimate Pooling Ready</div>
+                <div style="font-size: 1.125rem; font-weight: 700; color: #FFFFFF; letter-spacing: -0.02em;">3 Models Active</div>
+                <div style="font-size: 0.75rem; color: #FFFFFF; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45); margin-top: 1px;">Penultimate Pooling Ready</div>
             </div>
             """),
             unsafe_allow_html=True,
@@ -156,13 +156,13 @@ def render_kpi_metrics_bar(selected_split: str = DEFAULT_SPLIT) -> str:
                 position: relative;
             ">
                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
-                    <span style="font-size: 0.68rem; font-weight: 700; color: #FFFFFF; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45); text-transform: uppercase; letter-spacing: 0.06em;">Skenario Riset</span>
+                    <span style="font-size: 0.75rem; font-weight: 700; color: #FFFFFF; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45); text-transform: uppercase; letter-spacing: 0.06em;">Skenario Riset</span>
                     <div style="width: 24px; height: 24px; border-radius: 8px; background: rgba(255, 255, 255, 0.22); color: #FFFFFF; display: flex; align-items: center; justify-content: center;">
                         {ICONS['database']}
                     </div>
                 </div>
-                <div style="font-size: 1.08rem; font-weight: 800; color: #FFFFFF; letter-spacing: -0.02em;">{safe_split_label} Split</div>
-                <div style="font-size: 0.72rem; color: #FFFFFF; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45); margin-top: 1px; padding-right: 32px;">Train • Val • Test Stratified</div>
+                <div style="font-size: 1.125rem; font-weight: 700; color: #FFFFFF; letter-spacing: -0.02em;">{safe_split_label} Split</div>
+                <div style="font-size: 0.75rem; color: #FFFFFF; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45); margin-top: 1px; padding-right: 32px;">Train • Val • Test Stratified</div>
             </div>
             """),
             unsafe_allow_html=True,
@@ -175,7 +175,7 @@ def render_kpi_metrics_bar(selected_split: str = DEFAULT_SPLIT) -> str:
             )
             with pop:
                 st.markdown(
-                    "<div style='font-size:0.80rem;font-weight:700;color:#1E293B;margin-bottom:6px;'>Pilih Skenario Split:</div>",
+                    "<div style='font-size:0.8125rem;font-weight:700;color:#1E293B;margin-bottom:6px;'>Pilih Skenario Split:</div>",
                     unsafe_allow_html=True,
                 )
                 chosen_split = st.radio(
@@ -208,13 +208,13 @@ def render_kpi_metrics_bar(selected_split: str = DEFAULT_SPLIT) -> str:
                 transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
             ">
                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
-                    <span style="font-size: 0.68rem; font-weight: 700; color: #FFFFFF; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45); text-transform: uppercase; letter-spacing: 0.06em;">Kelas Mutu</span>
+                    <span style="font-size: 0.75rem; font-weight: 700; color: #FFFFFF; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45); text-transform: uppercase; letter-spacing: 0.06em;">Kelas Mutu</span>
                     <div style="width: 24px; height: 24px; border-radius: 8px; background: rgba(255, 255, 255, 0.22); color: #FFFFFF; display: flex; align-items: center; justify-content: center;">
                         {ICONS['target']}
                     </div>
                 </div>
-                <div style="font-size: 1.15rem; font-weight: 800; color: #FFFFFF; letter-spacing: -0.02em;">4 Kategori</div>
-                <div style="font-size: 0.72rem; color: #FFFFFF; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45); margin-top: 1px;">Defect, Long, Pea, Prem</div>
+                <div style="font-size: 1.125rem; font-weight: 700; color: #FFFFFF; letter-spacing: -0.02em;">4 Kategori</div>
+                <div style="font-size: 0.75rem; color: #FFFFFF; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45); margin-top: 1px;">Defect, Long, Pea, Prem</div>
             </div>
             """),
             unsafe_allow_html=True,
@@ -232,13 +232,13 @@ def render_kpi_metrics_bar(selected_split: str = DEFAULT_SPLIT) -> str:
                 transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
             ">
                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
-                    <span style="font-size: 0.68rem; font-weight: 700; color: #FFFFFF; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45); text-transform: uppercase; letter-spacing: 0.06em;">Protokol Uji</span>
+                    <span style="font-size: 0.75rem; font-weight: 700; color: #FFFFFF; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45); text-transform: uppercase; letter-spacing: 0.06em;">Protokol Uji</span>
                     <div style="width: 24px; height: 24px; border-radius: 8px; background: rgba(255, 255, 255, 0.22); color: #FFFFFF; display: flex; align-items: center; justify-content: center;">
                         {ICONS['zap']}
                     </div>
                 </div>
-                <div style="font-size: 1.15rem; font-weight: 800; color: #FFFFFF; letter-spacing: -0.02em;">DoD Strict</div>
-                <div style="font-size: 0.72rem; color: #FFFFFF; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45); margin-top: 1px;">CWE-400 & CWE-79 Shield</div>
+                <div style="font-size: 1.125rem; font-weight: 700; color: #FFFFFF; letter-spacing: -0.02em;">DoD Strict</div>
+                <div style="font-size: 0.75rem; color: #FFFFFF; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45); margin-top: 1px;">CWE-400 & CWE-79 Shield</div>
             </div>
             """),
             unsafe_allow_html=True,
@@ -575,14 +575,14 @@ def render_compact_probability_rows(probabilities: list) -> None:
     _ROW_TMPL = (
         '<div style="display:grid;grid-template-columns:minmax(0,1fr) 5.5rem 3.4rem;'
         'align-items:center;column-gap:8px;padding:3px 0;">'
-        '<span style="min-width:0;overflow-wrap:anywhere;font-size:0.72rem;font-weight:700;'
+        '<span style="min-width:0;overflow-wrap:anywhere;font-size:0.75rem;font-weight:700;'
         'color:#0F172A;line-height:1.25;">{name}</span>'
         '<div style="background-color:#F1F5F9;border-radius:3px;height:16px;overflow:hidden;">'
         '<div style="width:{width:.2f}%;height:16px;border-radius:3px;'
         'background-color:{color};"></div>'
         '</div>'
         '<span style="text-align:right;font-variant-numeric:tabular-nums;'
-        "font-family:'JetBrains Mono',monospace;font-size:0.68rem;font-weight:700;"
+        "font-family:'JetBrains Mono',monospace;font-size:0.75rem;font-weight:700;"
         'color:#334155;white-space:nowrap;">{percent}</span>'
         '</div>'
     )
@@ -616,28 +616,28 @@ def render_prediction_badge(display_name: str, confidence: float, class_key: str
         transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
     ">
         <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
-            <span style="font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em; color: {color}; font-weight: 800; display: flex; align-items: center; gap: 5px;">
+            <span style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: {color}; font-weight: 700; display: flex; align-items: center; gap: 5px;">
                 <span style="width: 7px; height: 7px; border-radius: 50%; background-color: {color}; display: inline-block;"></span>
                 Prediksi Mutu Utama
             </span>
-            <span style="background-color: {color}15; color: {color}; font-size: 0.68rem; font-weight: 700; padding: 2px 8px; border-radius: 9999px; font-family: 'JetBrains Mono', monospace;">
+            <span style="background-color: {color}15; color: {color}; font-size: 0.75rem; font-weight: 700; padding: 2px 8px; border-radius: 9999px; font-family: 'JetBrains Mono', monospace;">
                 SVM-RBF
             </span>
         </div>
         <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
-            <h2 style="margin: 1px 0 2px 0; color: #0F172A; font-size: 1.55rem; font-weight: 800; letter-spacing: -0.03em;">
+            <h2 style="margin: 1px 0 2px 0; color: #0F172A; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.03em;">
                 {safe_name}
             </h2>
             <div style="text-align: right;">
-                <span style="font-size: 0.68rem; color: #64748B; font-weight: 600; display: block; text-transform: uppercase;">
+                <span style="font-size: 0.75rem; color: #64748B; font-weight: 600; display: block; text-transform: uppercase;">
                     Skor Tertinggi
                 </span>
-                <span style="font-size: 1.20rem; font-weight: 800; color: {color}; font-family: 'JetBrains Mono', monospace;">
+                <span style="font-size: 1.125rem; font-weight: 700; color: {color}; font-family: 'JetBrains Mono', monospace;">
                     {confidence * 100:.2f}%
                 </span>
             </div>
         </div>
-        <p style="margin: 2px 0 0 0; font-size: 0.76rem; color: #64748B; line-height: 1.35;">
+        <p style="margin: 2px 0 0 0; font-size: 0.75rem; color: #64748B; line-height: 1.35;">
             {desc}
         </p>
     </div>
@@ -675,11 +675,11 @@ def render_model_result_card(result: Any) -> None:
     ">
         <div style="display: flex; align-items: center; gap: 7px;">
             <div style="color: #4E36E2; display: flex; align-items: center;">{svg_icon}</div>
-            <span style="font-weight: 800; color: #0F172A; font-size: 0.92rem; letter-spacing: -0.01em;">
+            <span style="font-weight: 700; color: #0F172A; font-size: 0.9375rem; letter-spacing: -0.01em;">
                 {model_name}
             </span>
         </div>
-        <span style="font-size: 0.68rem; color: #475569; font-weight: 600; background: #F1F5F9; border: 1px solid #E2E8F0; padding: 2px 8px; border-radius: 9999px; font-family: 'JetBrains Mono', monospace;">
+        <span style="font-size: 0.75rem; color: #475569; font-weight: 600; background: #F1F5F9; border: 1px solid #E2E8F0; padding: 2px 8px; border-radius: 9999px; font-family: 'JetBrains Mono', monospace;">
             {arch_pill}
         </span>
     </div>
@@ -719,10 +719,10 @@ def render_comparison_card(result: Any) -> None:
         'padding:4px 2px 8px 2px;margin-bottom:2px;">'
         '<div style="display:flex;align-items:center;gap:7px;">'
         '<div style="color:#4E36E2;display:flex;align-items:center;">' + svg_icon + '</div>'
-        '<span style="font-weight:800;color:#0F172A;font-size:0.92rem;letter-spacing:-0.01em;">'
+        '<span style="font-weight:700;color:#0F172A;font-size:0.9375rem;letter-spacing:-0.01em;">'
         + model_name +
         '</span></div>'
-        '<span style="font-size:0.68rem;color:#475569;font-weight:600;background:#F1F5F9;'
+        '<span style="font-size:0.75rem;color:#475569;font-weight:600;background:#F1F5F9;'
         'border:1px solid #E2E8F0;padding:2px 8px;border-radius:9999px;'
         "font-family:'JetBrains Mono',monospace;\">"
         + arch_pill +
@@ -734,9 +734,9 @@ def render_comparison_card(result: Any) -> None:
         error_code = html.escape(str(getattr(result, "error_code", "ERROR")))
         fail_html = f"""
         <div style="background:#FFF1F2;border:1px solid #FECDD3;border-left:4px solid #E11D48;border-radius:10px;padding:14px;margin-top:6px;">
-            <div style="font-weight:800;color:#9F1239;font-size:0.88rem;margin-bottom:4px;">Inferensi Gagal</div>
+            <div style="font-weight:700;color:#9F1239;font-size:0.875rem;margin-bottom:4px;">Inferensi Gagal</div>
             <div style="font-size:0.75rem;color:#BE123C;font-family:'JetBrains Mono',monospace;">Kode: {error_code}</div>
-            <div style="font-size:0.72rem;color:#BE123C;margin-top:4px;">Model mengalami kendala saat evaluasi artefak.</div>
+            <div style="font-size:0.75rem;color:#BE123C;margin-top:4px;">Model mengalami kendala saat evaluasi artefak.</div>
         </div>
         """
         st.markdown(_clean_html(fail_html), unsafe_allow_html=True)
