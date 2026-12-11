@@ -247,33 +247,90 @@ def render_kpi_metrics_bar(selected_split: str = DEFAULT_SPLIT) -> str:
     return str(chosen_split)
 
 
-def render_uploader() -> Optional[Image.Image]:
-    """Render drag-and-drop file uploader with security validation."""
-    uploaded_file = st.file_uploader(
-        "Unggah Citra Biji Kopi",
-        type=ALLOWED_EXTENSIONS,
-        help=f"Mendukung format JPG, JPEG, PNG, WEBP (Maksimal {MAX_FILE_SIZE_MB} MB)",
-        key="coffee_image_uploader",
-        # §20.9: label visual dihapus (judul seksi sudah "Studio Unggah &
-        # Inspeksi Citra"); 24px tinggi + 4px margin hilang dari anggaran gap.
-        # CATATAN TERUKUR: collapsed memasang aria-hidden="true" pada label,
-        # jadi label TIDAK ada di accessibility tree. Nama aksesibel uploader
-        # datang dari aria-label dropzone Streamlit ("Unggah Citra Biji Kopi")
-        # — diverifikasi lewat AX tree, bukan asumsi.
-        label_visibility="collapsed",
+INPUT_MODE_UPLOAD = "Unggah Berkas"
+INPUT_MODE_CAMERA = "Kamera Live"
+
+
+def _camera_available() -> bool:
+    """Camera input exists only on Streamlit >= 1.29 and needs a browser stream."""
+    return hasattr(st, "camera_input")
+
+
+def _camera_hint() -> None:
+    """Idle-state hint for camera mode (no capture yet)."""
+    st.markdown(
+        """
+        <div style="
+            background: #F8FAFC;
+            border: 1.5px dashed #CBD5E1;
+            border-radius: 12px;
+            padding: 16px;
+            text-align: center;
+        ">
+            <span style="font-size: 0.8125rem; font-weight: 700; color: #334155; display: block; margin-bottom: 2px;">
+                Kamera Siap Digunakan
+            </span>
+            <span style="font-size: 0.75rem; color: #475569; line-height: 1.4;">
+                Tekan tombol kamera, izinkan akses browser, lalu jepret foto biji kopi. Bila kamera tidak tersedia, gunakan mode Unggah Berkas.
+            </span>
+        </div>
+        """,
+        unsafe_allow_html=True,
     )
 
-    if uploaded_file is None:
-        return None
+
+def render_uploader() -> Optional[Image.Image]:
+    """Render dual-mode image input: file upload or live camera capture.
+
+    Both modes funnel through `validate_uploaded_file`, so the same
+    extension, byte-length, magic-byte and decompression-bomb checks apply.
+    """
+    if _camera_available():
+        mode = st.radio(
+            "Pilih mode input citra",
+            options=[INPUT_MODE_UPLOAD, INPUT_MODE_CAMERA],
+            horizontal=True,
+            key="image_input_mode",
+            label_visibility="collapsed",
+        )
+    else:
+        mode = INPUT_MODE_UPLOAD
+
+    if mode == INPUT_MODE_CAMERA:
+        source = st.camera_input(
+            "Ambil Foto Biji Kopi",
+            help="Izinkan akses kamera pada dialog browser untuk mengambil foto.",
+            key="coffee_camera_input",
+            label_visibility="collapsed",
+        )
+        if source is None:
+            _camera_hint()
+            return None
+    else:
+        source = st.file_uploader(
+            "Unggah Citra Biji Kopi",
+            type=ALLOWED_EXTENSIONS,
+            help=f"Mendukung format JPG, JPEG, PNG, WEBP (Maksimal {MAX_FILE_SIZE_MB} MB)",
+            key="coffee_image_uploader",
+            # §20.9: label visual dihapus (judul seksi sudah "Studio Unggah &
+            # Inspeksi Citra"); 24px tinggi + 4px margin hilang dari anggaran gap.
+            # CATATAN TERUKUR: collapsed memasang aria-hidden="true" pada label,
+            # jadi label TIDAK ada di accessibility tree. Nama aksesibel uploader
+            # datang dari aria-label dropzone Streamlit ("Unggah Citra Biji Kopi")
+            # — diverifikasi lewat AX tree, bukan asumsi.
+            label_visibility="collapsed",
+        )
+        if source is None:
+            return None
 
     try:
         from services.input_gate import validate_uploaded_file
-        return validate_uploaded_file(uploaded_file)
+        return validate_uploaded_file(source)
     except Exception as exc:
         # Pesan ke pengguna tetap & tidak membawa detail internal (CWE-209);
         # detail lengkap hanya ke log server.
-        logging.error(f"Image upload validation error: {exc}", exc_info=True)
-        st.error("Berkas tidak dapat diproses.")
+        logging.error(f"Image input validation error: {exc}", exc_info=True)
+        st.error("Citra tidak dapat diproses. Coba ambil ulang atau unggah berkas lain.")
         return None
 
 
