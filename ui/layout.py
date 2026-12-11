@@ -149,7 +149,7 @@ def setup_page_config() -> None:
     }
 
     /* Segmented Control Radio - iOS-style Button Group */
-    div[data-testid="stRadio"][data-baseweb="radio"] > div[role="radiogroup"] {
+    div[data-testid="stRadio"] > div[role="radiogroup"] {
         gap: 4px;
         background: #F1F5F9;
         padding: 4px;
