@@ -85,7 +85,7 @@ def setup_page_config() -> None:
     /* Header-specific responsive rules stay beside header markup. */
     @media (max-width: 600px) {
         .brand-title { font-size: 1.125rem !important; }
-        .brand-version { font-size: 0.75rem !important; padding: 3px 6px !important; }
+        .brand-version { font-size: 0.75rem !important; padding: 4px 8px !important; }
         .brand-subtitle { font-size: 0.75rem !important; line-height: 1.2 !important; }
         .brand-copy > p:nth-of-type(2) { font-size: 0.75rem !important; }
         .brand-identity-row { gap: 5px !important; align-items: center !important; }
@@ -123,7 +123,7 @@ def setup_page_config() -> None:
         gap: 6px;
         background: #F1F5F9;
         padding: 4px;
-        border-radius: 10px;
+        border-radius: 12px;
         border: 1px solid #E2E8F0;
     }
     div[data-testid="stTabs"] [data-testid="stTab"] {
@@ -183,7 +183,7 @@ def setup_page_config() -> None:
         background-color: #FFFFFF !important;
         border: 1px dashed #CBD5E1 !important;
         border-radius: 12px !important;
-        padding: 18px 16px !important;
+        padding: 16px !important;
         transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
         box-shadow: 0 1px 3px rgba(15, 23, 42, 0.02) !important;
     }
@@ -201,7 +201,7 @@ def setup_page_config() -> None:
 
     /* Image Preview Frame Polish */
     div[data-testid="stImage"] img {
-        border-radius: 10px !important;
+        border-radius: 12px !important;
         border: 1px solid #E2E8F0 !important;
         box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 2px 8px -1px rgba(15, 23, 42, 0.03) !important;
         transition: box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
@@ -411,7 +411,7 @@ def render_sidebar() -> str:
             <div style="
                 width: 28px;
                 height: 28px;
-                border-radius: 7px;
+                border-radius: 8px;
                 background: linear-gradient(135deg, #4E36E2 0%, #7047EB 100%);
                 color: #FFFFFF;
                 display: flex;
@@ -450,7 +450,7 @@ def render_sidebar() -> str:
             background: #FFFFFF;
             border: 1px solid #E2E8F0;
             padding: 12px;
-            border-radius: 10px;
+            border-radius: 12px;
             box-shadow: 0 1px 2px rgba(15, 23, 42, 0.02);
         ">
             <span style="font-size: 0.75rem; color: #64748B; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; display: flex; align-items: center; gap: 5px; margin-bottom: 6px;">
@@ -492,7 +492,7 @@ def render_footer() -> None:
     renders as its own container, which is how a grey line escaped the band.
     """
     footer_html = f"""
-    <div style="width: 100%;box-sizing: border-box;border-top: 1px solid #E2E8F0;margin: 18px 0 0 0;padding: 18px clamp(12px, 4vw, 24px) 14px clamp(12px, 4vw, 24px);text-align: center;color: #475569;font-size: 0.8125rem;display: flex;flex-direction: column;gap: 6px;align-items: center;">
+    <div style="width: 100%;box-sizing: border-box;border-top: 1px solid #E2E8F0;margin: 16px 0 0 0;padding: 16px clamp(12px, 4vw, 24px) 16px clamp(12px, 4vw, 24px);text-align: center;color: #475569;font-size: 0.8125rem;display: flex;flex-direction: column;gap: 6px;align-items: center;">
         <div style="display: flex;align-items: center;justify-content: center;flex-wrap: wrap;gap: 8px;font-weight: 700;color: #0F172A;">
             <div style="width: 20px;height: 20px;flex-shrink: 0;display: inline-flex;align-items: center;justify-content: center;">{SVG_ICONS["logo"]}</div>
             <span style="color: #0F172A;">Arabica Vision AI Studio</span>

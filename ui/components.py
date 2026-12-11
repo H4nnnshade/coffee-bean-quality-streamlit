@@ -126,7 +126,7 @@ def render_kpi_metrics_bar(selected_split: str = DEFAULT_SPLIT) -> str:
                 background: linear-gradient(115deg, #008572 0%, #0071EF 100%);
                 border: 1px solid rgba(255, 255, 255, 0.20);
                 border-radius: 12px;
-                padding: 12px 14px;
+                padding: 12px 16px;
                 box-shadow: 0 8px 24px -4px rgba(0, 133, 114, 0.40);
                 transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
             ">
@@ -150,7 +150,7 @@ def render_kpi_metrics_bar(selected_split: str = DEFAULT_SPLIT) -> str:
                 background: linear-gradient(115deg, #7047EB 0%, #E50B6A 100%);
                 border: 1px solid rgba(255, 255, 255, 0.20);
                 border-radius: 12px;
-                padding: 12px 14px;
+                padding: 12px 16px;
                 box-shadow: 0 8px 24px -4px rgba(112, 71, 235, 0.40);
                 transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
                 position: relative;
@@ -203,7 +203,7 @@ def render_kpi_metrics_bar(selected_split: str = DEFAULT_SPLIT) -> str:
                 background: linear-gradient(115deg, #BC5A00 0%, #EC002B 100%);
                 border: 1px solid rgba(255, 255, 255, 0.20);
                 border-radius: 12px;
-                padding: 12px 14px;
+                padding: 12px 16px;
                 box-shadow: 0 8px 24px -4px rgba(188, 90, 0, 0.40);
                 transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
             ">
@@ -227,7 +227,7 @@ def render_kpi_metrics_bar(selected_split: str = DEFAULT_SPLIT) -> str:
                 background: linear-gradient(115deg, #4E36E2 0%, #7B55FF 100%);
                 border: 1px solid rgba(255, 255, 255, 0.20);
                 border-radius: 12px;
-                padding: 12px 14px;
+                padding: 12px 16px;
                 box-shadow: 0 8px 24px -4px rgba(78, 54, 226, 0.40);
                 transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
             ">
@@ -287,7 +287,7 @@ def render_image_metadata(image: Image.Image) -> None:
         background: linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%);
         border: 1px solid #E2E8F0;
         border-radius: 12px;
-        padding: 13px 15px;
+        padding: 12px 16px;
         margin-top: 10px;
         box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 2px 8px -1px rgba(15, 23, 42, 0.03);
         transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
@@ -317,25 +317,25 @@ def render_image_metadata(image: Image.Image) -> None:
         </div>
 
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-            <div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; padding: 7px 10px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.02);">
+            <div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; padding: 8px 12px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.02);">
                 <span style="font-size: 0.75rem; color: #64748B; font-weight: 600; text-transform: uppercase; display: block;">Dimensi Asli</span>
                 <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.8125rem; font-weight: 700; color: #0F172A;">
                     {image.width} × {image.height} px
                 </span>
             </div>
-            <div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; padding: 7px 10px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.02);">
+            <div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; padding: 8px 12px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.02);">
                 <span style="font-size: 0.75rem; color: #64748B; font-weight: 600; text-transform: uppercase; display: block;">Tensor CNN</span>
                 <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.8125rem; font-weight: 700; color: #4E36E2;">
                     1 × 3 × 224 × 224
                 </span>
             </div>
-            <div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; padding: 7px 10px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.02);">
+            <div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; padding: 8px 12px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.02);">
                 <span style="font-size: 0.75rem; color: #64748B; font-weight: 600; text-transform: uppercase; display: block;">Kanal Warna</span>
                 <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.8125rem; font-weight: 700; color: #0F172A;">
                     RGB (24-bit)
                 </span>
             </div>
-            <div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; padding: 7px 10px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.02);">
+            <div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; padding: 8px 12px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.02);">
                 <span style="font-size: 0.75rem; color: #64748B; font-weight: 600; text-transform: uppercase; display: block;">Rasio Aspek</span>
                 <span style="font-family: 'JetBrains Mono', monospace; font-size: 0.8125rem; font-weight: 700; color: #0F172A;">
                     {aspect_ratio} ({total_pixels})
@@ -967,7 +967,7 @@ def render_visual_dictionary_deck() -> None:
                         {ICONS["defect"]}
                         <span style="font-size: 0.9375rem; font-weight: 700; color: #BE123C;">Defect</span>
                     </div>
-                    <span style="font-size: 0.75rem; background: #FFF1F2; color: #BE123C; font-weight: 700; padding: 2px 5px; border-radius: 4px;">Tolak Ekspor</span>
+                    <span style="font-size: 0.75rem; background: #FFF1F2; color: #BE123C; font-weight: 700; padding: 2px 5px; border-radius: 6px;">Tolak Ekspor</span>
                 </div>
                 <p style="font-size: 0.75rem; color: #475569; line-height: 1.35; margin-bottom: 10px;">
                     Biji mengalami cacat fisik berat seperti lubang hama penggerek buah kopi (PBKo), pecah, hitam (black bean), berjamur, atau keriput.
@@ -989,7 +989,7 @@ def render_visual_dictionary_deck() -> None:
                         {ICONS["longberry"]}
                         <span style="font-size: 0.9375rem; font-weight: 700; color: #C2410C;">Longberry</span>
                     </div>
-                    <span style="font-size: 0.75rem; background: #FFF7ED; color: #C2410C; font-weight: 700; padding: 2px 5px; border-radius: 4px;">Spesialitas</span>
+                    <span style="font-size: 0.75rem; background: #FFF7ED; color: #C2410C; font-weight: 700; padding: 2px 5px; border-radius: 6px;">Spesialitas</span>
                 </div>
                 <p style="font-size: 0.75rem; color: #475569; line-height: 1.35; margin-bottom: 10px;">
                     Varietas Arabika khusus dengan bentuk biji khas yang memanjang dan pipih melengkung. Populer di dataran tinggi Gayo dan Aceh.
@@ -1011,7 +1011,7 @@ def render_visual_dictionary_deck() -> None:
                         {ICONS["peaberry"]}
                         <span style="font-size: 0.9375rem; font-weight: 700; color: #1D4ED8;">Peaberry</span>
                     </div>
-                    <span style="font-size: 0.75rem; background: #EFF6FF; color: #2563EB; font-weight: 700; padding: 2px 5px; border-radius: 4px;">Kopi Lanang</span>
+                    <span style="font-size: 0.75rem; background: #EFF6FF; color: #2563EB; font-weight: 700; padding: 2px 5px; border-radius: 6px;">Kopi Lanang</span>
                 </div>
                 <p style="font-size: 0.75rem; color: #475569; line-height: 1.35; margin-bottom: 10px;">
                     Biji tunggal bulat utuh tanpa belahan tengah. Terjadi karena pembuahan tunggal alami dalam ceri kopi (hanya 5–10% dari total panen).
@@ -1033,7 +1033,7 @@ def render_visual_dictionary_deck() -> None:
                         {ICONS["premium"]}
                         <span style="font-size: 0.9375rem; font-weight: 700; color: #047857;">Premium</span>
                     </div>
-                    <span style="font-size: 0.75rem; background: #ECFDF5; color: #047857; font-weight: 700; padding: 2px 5px; border-radius: 4px;">Grade 1 Utama</span>
+                    <span style="font-size: 0.75rem; background: #ECFDF5; color: #047857; font-weight: 700; padding: 2px 5px; border-radius: 6px;">Grade 1 Utama</span>
                 </div>
                 <p style="font-size: 0.75rem; color: #475569; line-height: 1.35; margin-bottom: 10px;">
                     Biji mutu pertama dengan bentuk fisik simetris, belahan tengah rapi, densitas padat seragam, dan bersih dari segala cacat primer maupun sekunder.
@@ -1122,7 +1122,7 @@ def render_idle_state() -> None:
             Alur Kerja Pipeline Klasifikasi Mutu Kopi:
         </h4>
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px;">
-            <div style="background: #F8FAFC; border: 1px solid #E2E8F0; padding: 10px 12px; border-radius: 8px;">
+            <div style="background: #F8FAFC; border: 1px solid #E2E8F0; padding: 12px; border-radius: 8px;">
                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
                     <span style="font-size: 0.75rem; font-weight: 700; color: #4E36E2; text-transform: uppercase;">Langkah 1</span>
                     <div style="color: #4E36E2;">{ICONS["upload_cloud"]}</div>
@@ -1130,7 +1130,7 @@ def render_idle_state() -> None:
                 <h5 style="margin: 2px 0 2px 0; font-size: 0.8125rem; font-weight: 700; color: #0F172A;">Unggah Citra</h5>
                 <p style="margin: 0; font-size: 0.75rem; color: #64748B; line-height: 1.35;">Upload foto biji kopi (JPG/PNG/WEBP). Resolusi otomatis dinormalisasi.</p>
             </div>
-            <div style="background: #F8FAFC; border: 1px solid #E2E8F0; padding: 10px 12px; border-radius: 8px;">
+            <div style="background: #F8FAFC; border: 1px solid #E2E8F0; padding: 12px; border-radius: 8px;">
                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
                     <span style="font-size: 0.75rem; font-weight: 700; color: #2563EB; text-transform: uppercase;">Langkah 2</span>
                     <div style="color: #2563EB;">{ICONS["cpu"]}</div>
@@ -1138,7 +1138,7 @@ def render_idle_state() -> None:
                 <h5 style="margin: 2px 0 2px 0; font-size: 0.8125rem; font-weight: 700; color: #0F172A;">Ekstraksi Fitur</h5>
                 <p style="margin: 0; font-size: 0.75rem; color: #64748B; line-height: 1.35;">Ekstraksi representasi penultimate layer 1024-d/1280-d via PyTorch CNN.</p>
             </div>
-            <div style="background: #F8FAFC; border: 1px solid #E2E8F0; padding: 10px 12px; border-radius: 8px;">
+            <div style="background: #F8FAFC; border: 1px solid #E2E8F0; padding: 12px; border-radius: 8px;">
                 <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
                     <span style="font-size: 0.75rem; font-weight: 700; color: #047857; text-transform: uppercase;">Langkah 3</span>
                     <div style="color: #047857;">{ICONS["target"]}</div>
