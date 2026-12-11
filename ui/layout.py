@@ -149,11 +149,14 @@ def setup_page_config() -> None:
     }
 
     /* Segmented Button - Material 3 Filled Segmented Button (upload mode selector)
-       Container = the radiogroup itself (no data-baseweb on wrapper, PR #18).
+       SCOPE: hanya kontrol upload (`st.container(key="upload_mode_seg")`).
+       Radio lain (model_mode 4 opsi di layout.py, chosen_split 3 opsi di
+       components.py) sengaja TIDAK kena: label panjang + nowrap + overflow:hidden
+       akan terpotong keras, dan M3 segmented membatasi label pendek + maks 5 segmen.
        Segment fill is painted on the inner text div (> div:last-child), which is
        stretched to the full segment box; `font-weight` inside <label> resolves to
        400 in Streamlit's DOM, so the label must not carry typography. */
-    div[data-testid="stRadio"] > div[role="radiogroup"] {
+    .st-key-upload_mode_seg div[data-testid="stRadio"] > div[role="radiogroup"] {
         display: flex;
         flex-wrap: nowrap;
         gap: 0 !important;
@@ -170,7 +173,7 @@ def setup_page_config() -> None:
         width: 100%;
         max-width: 420px;
     }
-    div[data-testid="stRadio"] label[data-baseweb="radio"] {
+    .st-key-upload_mode_seg div[data-testid="stRadio"] label[data-baseweb="radio"] {
         flex: 1 1 0;
         min-width: 0;
         min-height: 48px;
@@ -185,10 +188,10 @@ def setup_page_config() -> None:
         position: relative;
         cursor: pointer;
     }
-    div[data-testid="stRadio"] label[data-baseweb="radio"] > div:first-child {
+    .st-key-upload_mode_seg div[data-testid="stRadio"] label[data-baseweb="radio"] > div:first-child {
         display: none;
     }
-    div[data-testid="stRadio"] label[data-baseweb="radio"] > div:last-child {
+    .st-key-upload_mode_seg div[data-testid="stRadio"] label[data-baseweb="radio"] > div:last-child {
         flex: 1 1 auto;
         min-width: 0;
         align-self: stretch;
@@ -208,21 +211,21 @@ def setup_page_config() -> None:
         transition: background-color 0.18s cubic-bezier(0.16, 1, 0.3, 1),
                     color 0.18s cubic-bezier(0.16, 1, 0.3, 1);
     }
-    div[data-testid="stRadio"] label[data-baseweb="radio"]:hover > div:last-child {
+    .st-key-upload_mode_seg div[data-testid="stRadio"] label[data-baseweb="radio"]:hover > div:last-child {
         /* M3 hover: 8% on-surface overlay on the unselected segment */
         background: rgba(30, 41, 59, 0.08);
     }
-    div[data-testid="stRadio"] label[data-baseweb="radio"] input[type="radio"]:checked ~ div {
+    .st-key-upload_mode_seg div[data-testid="stRadio"] label[data-baseweb="radio"] input[type="radio"]:checked ~ div {
         /* M3 selected: primary container fill + on-primary label */
         background: #7047EB !important;
         color: #FFFFFF !important;
         font-weight: 600;
     }
-    div[data-testid="stRadio"] label[data-baseweb="radio"]:active > div:last-child {
+    .st-key-upload_mode_seg div[data-testid="stRadio"] label[data-baseweb="radio"]:active > div:last-child {
         /* M3 pressed: 12% on-surface; selected segment keeps its !important fill */
         background: rgba(30, 41, 59, 0.12);
     }
-    div[data-testid="stRadio"] label[data-baseweb="radio"] input[type="radio"] {
+    .st-key-upload_mode_seg div[data-testid="stRadio"] label[data-baseweb="radio"] input[type="radio"] {
         /* sr-only: keep native radio in tab order (WCAG 2.1.1 Keyboard) */
         opacity: 0;
         position: absolute;
@@ -233,12 +236,14 @@ def setup_page_config() -> None:
         pointer-events: none;
         border: 0;
     }
-    div[data-testid="stRadio"] label[data-baseweb="radio"] input[type="radio"]:focus-visible ~ div {
+    .st-key-upload_mode_seg div[data-testid="stRadio"] label[data-baseweb="radio"] input[type="radio"]:focus-visible ~ div {
         /* focus ring on the pill; sibling combinator, no :has() dependency.
            Inset (-3px) because the container has overflow:hidden and would clip
            an outward ring. */
         /* #0F172A dipilih, bukan secondary #4E36E2: ring harus kontras di dua
-           state (7.12:1 di atas putih, 1.28:1 di atas primary -> gagal). */
+           state. #0F172A: 17.85:1 di atas putih, 3.22:1 di atas primary #7047EB.
+           #4E36E2 hanya 1.28:1 di atas primary -> ring tak terlihat saat segmen
+           terpilih yang fokus. */
         outline: 3px solid #0F172A;
         outline-offset: -3px;
         border-radius: 0;

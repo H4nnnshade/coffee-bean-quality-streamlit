@@ -36,6 +36,15 @@ REQS = ROOT / "requirements.txt"
 PINNED = "1.50.0"
 
 RADIO = 'div[data-testid="stRadio"]'
+
+# Semua rule segmented di-scope ke satu widget (st.container(key=...) -> kelas
+# `st-key-<key>`). Tanpa scope, `flex:1 1 0` + `white-space:nowrap` +
+# `overflow:hidden` memotong label panjang di radio lain: model_mode (4 opsi,
+# label ~200px) dan chosen_split (3 opsi).
+SCOPE = ".st-key-upload_mode_seg"
+SCOPE_KEY = "upload_mode_seg"
+COMPONENTS = ROOT / "ui" / "components.py"
+
 RULE = re.compile(r"([^{}]*)\{([^{}]*)\}", re.S)
 
 
@@ -237,6 +246,41 @@ class TestMaterial3SegmentGeometry(unittest.TestCase):
                      "align-self: stretch", "padding: 10px 16px", "color: #1E293B"):
             with self.subTest(prop=prop):
                 self.assertIn(prop, flat)
+
+
+class TestSelectorScoping(unittest.TestCase):
+    """Segmented CSS hanya boleh mengenai widget upload mode.
+
+    Radio lain di app ini bukan kandidat segmented button: M3 membatasi label
+    pendek + maks 5 segmen, sementara `model_mode` punya 4 label panjang dan
+    `chosen_split` 3 opsi. Tanpa scope, `white-space:nowrap` + `overflow:hidden`
+    memotong teksnya tanpa ellipsis dan tanpa indikator apa pun.
+    """
+
+    def test_every_radio_rule_is_scoped(self):
+        offenders = [s for s, _ in radio_rules() if not s.startswith(SCOPE)]
+        self.assertEqual(offenders, [], f"rule radio tanpa scope: {offenders}")
+
+    def test_no_unscoped_radio_selector_in_layout(self):
+        text = LAYOUT.read_text(encoding="utf-8")
+        # buang komentar dulu supaya dokumentasi/penjelasan tidak dihitung
+        css = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+        hits = [ln.strip() for ln in css.splitlines() if RADIO in ln and SCOPE not in ln]
+        self.assertEqual(hits, [], f"selector radio tanpa {SCOPE}: {hits}")
+
+    def test_uploader_radio_is_wrapped_in_scope_container(self):
+        src = COMPONENTS.read_text(encoding="utf-8")
+        self.assertIn(f'st.container(key="{SCOPE_KEY}")', src,
+                      f"render_uploader wajib dibungkus st.container(key={SCOPE_KEY!r}); "
+                      "tanpa wrapper, kelas scope tidak pernah ada dan seluruh CSS segmented mati senyap")
+        wrapper_at = src.index(f'st.container(key="{SCOPE_KEY}")')
+        radio_at = src.index('key="image_input_mode"')
+        self.assertLess(wrapper_at, radio_at, "radio mode input harus berada SETELAH pembuka container scope")
+        indent_wrapper = len(src[:wrapper_at].splitlines()[-1]) - len(src[:wrapper_at].splitlines()[-1].lstrip())
+        seg = src[wrapper_at:src.index("else:", radio_at)]
+        line_radio = next(ln for ln in seg.splitlines() if "st.radio(" in ln)
+        self.assertGreater(len(line_radio) - len(line_radio.lstrip()), indent_wrapper,
+                           "st.radio harus terindentasi di dalam blok with st.container(...)")
 
 
 class TestPillStillPainted(unittest.TestCase):
