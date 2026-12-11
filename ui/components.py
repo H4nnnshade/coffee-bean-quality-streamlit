@@ -306,6 +306,11 @@ def render_uploader() -> Optional[Image.Image]:
         if source is None:
             _camera_hint()
             return None
+        # Defensive: inject .jpg extension if camera source missing suffix
+        # to guarantee validate_uploaded_file() extension check passes
+        from pathlib import Path
+        if not Path(source.name).suffix:
+            source.name = f"{source.name}.jpg"
     else:
         source = st.file_uploader(
             "Unggah Citra Biji Kopi",
