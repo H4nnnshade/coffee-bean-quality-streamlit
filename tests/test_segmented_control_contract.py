@@ -76,6 +76,32 @@ def rules():
     return out
 
 
+def media_rules():
+    """(media_query, selector, body) untuk rule yang dibungkus `@media`.
+
+    `rules()` memotong pada kurung kurawal pertama, jadi ia melihat isi blok
+    `@media` sebagai rule biasa dan konteks media-nya hilang -- tes yang cuma
+    pakai `rules()` akan hijau walau rule narrow-viewport tidak pernah aktif
+    (mis. media query ditulis `max-width: 60px`). Di sini blok media dilacak
+    lewat keseimbangan kurung kurawal supaya kondisinya ikut diuji.
+    """
+    css = LAYOUT.read_text(encoding="utf-8")
+    out = []
+    for m in re.finditer(r"@media\s*\(([^{}]*)\)\s*\{", css):
+        depth, i = 1, m.end()
+        while i < len(css) and depth:
+            if css[i] == "{":
+                depth += 1
+            elif css[i] == "}":
+                depth -= 1
+            i += 1
+        inner = css[m.end():i - 1]
+        for sel, body in RULE.findall(inner):
+            sel = re.sub(r"/\*.*?\*/", "", sel, flags=re.S).strip()
+            out.append((m.group(1).strip(), sel, body))
+    return out
+
+
 def radio_rules():
     return [(s, b) for s, b in rules() if RADIO in s]
 
@@ -312,7 +338,8 @@ class TestMaterial3SegmentGeometry(unittest.TestCase):
         _, body = self._rule('label[data-baseweb="radio"] > div:last-child')
         flat = body.replace("  ", " ")
         for prop in ("font-weight: 500", "letter-spacing: 0.1px", "white-space: nowrap",
-                     "align-self: stretch", "padding: 10px 16px", "color: #1E293B"):
+                     "align-self: stretch", "padding: 10px var(--seg-pad-x, 16px)",
+                     "color: #1E293B"):
             with self.subTest(prop=prop):
                 self.assertIn(prop, flat)
 
@@ -438,6 +465,35 @@ class TestGroupGetsRoomForKeying(unittest.TestCase):
         for prop in ("width: 100%", "max-width: 420px", "overflow: hidden"):
             with self.subTest(prop=prop):
                 self.assertIn(prop, flat)
+
+
+class TestNarrowViewportSlack(unittest.TestCase):
+    """320px = lebar acuan WCAG 1.4.10. Di situ padding 16px menyisakan kotak
+    teks 103px untuk "Unggah Berkas" 101.7px (slack 1.3px), jadi font fallback
+    yang sedikit lebih lebar memotong label normal. Slack-nya diberikan lewat
+    variabel padding, bukan rule duplikat: selector `> div:last-child` harus
+    tetap tepat satu rule supaya tipografi tidak bisa bercabang diam-diam.
+    """
+
+    def test_narrow_media_query_tightens_inline_padding(self):
+        hits = [(m, s, b) for m, s, b in media_rules() if "--seg-pad-x" in b]
+        self.assertEqual(len(hits), 1, [(m, s) for m, s, _ in hits])
+        query, _, body = hits[0]
+        self.assertIn("max-width: 360px", query)
+        self.assertIn("--seg-pad-x: 10px", body)
+
+    def test_narrow_override_is_scoped(self):
+        for _, sel, body in media_rules():
+            if "--seg-pad-x" in body:
+                with self.subTest(sel=sel):
+                    self.assertTrue(SCOPE_RE.search(sel), f"override tak ber-scope: {sel}")
+
+    def test_padding_uses_the_variable(self):
+        base = 'label[data-baseweb="radio"] > div:last-child'
+        hits = [(s, b) for s, b in radio_rules() if s.endswith(base)]
+        self.assertEqual(len(hits), 1, [s for s, _ in hits])
+        self.assertIn("padding: 10px var(--seg-pad-x, 16px)", hits[0][1])
+        self.assertNotIn("padding: 10px 10px", hits[0][1])
 
 
 class TestLongLabelDegradation(unittest.TestCase):

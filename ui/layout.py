@@ -211,7 +211,10 @@ def setup_page_config() -> None:
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 10px 16px;
+        /* Padding inline lewat variabel supaya lebar sempit bisa dirapatkan
+           tanpa menduplikasi selector rule ini (duplikat bikin guard "tepat
+           satu rule" merah). Default M3 = 16px. */
+        padding: 10px var(--seg-pad-x, 16px);
         margin: 0;
         font-family: var(--font-sans);
         font-size: 0.875rem;
@@ -277,6 +280,19 @@ def setup_page_config() -> None:
         outline: 3px solid #0F172A;
         outline-offset: -3px;
         border-radius: 0;
+    }
+
+    /* Lebar sempit + font fallback. Di 320px (acuan WCAG 1.4.10) padding 16px
+       menyisakan kotak teks 103px untuk teks 101.7px -- slack 1.3px. Kalau
+       webfont Source Sans gagal dimuat, fallback melebar (terukur di 320px:
+       system-ui 112px, monospace 126.5px) dan label utama terpotong, padahal
+       ini label normal. Padding inline dirapatkan di <=360px: content jadi
+       116px, system-ui slack +4.0. Monospace tetap terpotong (-10.5) -- itu
+       stress case, bukan fallback realistis untuk stack app ini. */
+    @media (max-width: 360px) {
+        .st-key-upload_mode_seg {
+            --seg-pad-x: 10px;
+        }
     }
 
     /* Metric Cards - Multi-layered Depth & Compact Density */
