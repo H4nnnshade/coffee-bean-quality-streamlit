@@ -171,6 +171,7 @@ def setup_page_config() -> None:
         display: flex;
         align-items: center;
         justify-content: center;
+        position: relative;
     }
     div[data-testid="stRadio"] label[data-baseweb="radio"]:hover {
         background: rgba(255, 255, 255, 0.5);
@@ -182,7 +183,21 @@ def setup_page_config() -> None:
         color: #0F172A;
     }
     div[data-testid="stRadio"] label[data-baseweb="radio"] input[type="radio"] {
-        display: none;
+        /* sr-only: keep native radio in tab order (WCAG 2.1.1 Keyboard) */
+        opacity: 0;
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: 0;
+        padding: 0;
+        pointer-events: none;
+        border: 0;
+    }
+    div[data-testid="stRadio"] label[data-baseweb="radio"] input[type="radio"]:focus-visible ~ div {
+        /* focus ring on the pill; sibling combinator, no :has() dependency */
+        outline: 2px solid #0F172A;
+        outline-offset: 2px;
+        border-radius: 7px;
     }
     div[data-testid="stRadio"] label[data-baseweb="radio"] > div:first-child {
         display: none;
