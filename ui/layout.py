@@ -148,39 +148,79 @@ def setup_page_config() -> None:
         display: none !important;
     }
 
-    /* Segmented Control Radio - iOS-style Button Group */
+    /* Segmented Button - Material 3 Filled Segmented Button (upload mode selector)
+       Container = the radiogroup itself (no data-baseweb on wrapper, PR #18).
+       Segment fill is painted on the inner text div (> div:last-child), which is
+       stretched to the full segment box; `font-weight` inside <label> resolves to
+       400 in Streamlit's DOM, so the label must not carry typography. */
     div[data-testid="stRadio"] > div[role="radiogroup"] {
-        gap: 4px;
-        background: #F1F5F9;
-        padding: 4px;
-        border-radius: 10px;
-        border: 1px solid #E2E8F0;
         display: flex;
         flex-wrap: nowrap;
+        gap: 0 !important;
+        padding: 0;
+        margin: 0;
+        border: 1px solid #CBD5E1;
+        border-radius: 9999px;
+        background: #FFFFFF;
+        overflow: hidden;
+        /* 48px, bukan 40px: tinggi ketuk segmen = tinggi visual (tidak ada
+           area ketuk tersembunyi karena overflow:hidden memotong overlay),
+           jadi M3 minimum 40px dinaikkan ke 48px untuk WCAG 2.5.5 Target Size. */
+        min-height: 48px;
+        width: 100%;
+        max-width: 420px;
     }
     div[data-testid="stRadio"] label[data-baseweb="radio"] {
-        background: transparent;
-        border-radius: 7px;
-        padding: 7px 14px;
+        flex: 1 1 0;
+        min-width: 0;
+        min-height: 48px;
         margin: 0;
+        padding: 0;
         border: none;
-        transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
-        cursor: pointer;
-        flex: 1;
+        background: transparent;
+        border-radius: 0;
+        display: flex;
+        align-items: stretch;
         text-align: center;
+        position: relative;
+        cursor: pointer;
+    }
+    div[data-testid="stRadio"] label[data-baseweb="radio"] > div:first-child {
+        display: none;
+    }
+    div[data-testid="stRadio"] label[data-baseweb="radio"] > div:last-child {
+        flex: 1 1 auto;
+        min-width: 0;
+        align-self: stretch;
         display: flex;
         align-items: center;
         justify-content: center;
-        position: relative;
+        padding: 10px 16px;
+        margin: 0;
+        font-family: var(--font-sans);
+        font-size: 0.875rem;
+        font-weight: 500;
+        letter-spacing: 0.1px;
+        line-height: 1.25;
+        color: #1E293B;
+        white-space: nowrap;
+        border-radius: 0;
+        transition: background-color 0.18s cubic-bezier(0.16, 1, 0.3, 1),
+                    color 0.18s cubic-bezier(0.16, 1, 0.3, 1);
     }
-    div[data-testid="stRadio"] label[data-baseweb="radio"]:hover {
-        background: rgba(255, 255, 255, 0.5);
+    div[data-testid="stRadio"] label[data-baseweb="radio"]:hover > div:last-child {
+        /* M3 hover: 8% on-surface overlay on the unselected segment */
+        background: rgba(30, 41, 59, 0.08);
     }
     div[data-testid="stRadio"] label[data-baseweb="radio"] input[type="radio"]:checked ~ div {
-        background: #FFFFFF;
-        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.06);
-        font-weight: 700;
-        color: #0F172A;
+        /* M3 selected: primary container fill + on-primary label */
+        background: #7047EB !important;
+        color: #FFFFFF !important;
+        font-weight: 600;
+    }
+    div[data-testid="stRadio"] label[data-baseweb="radio"]:active > div:last-child {
+        /* M3 pressed: 12% on-surface; selected segment keeps its !important fill */
+        background: rgba(30, 41, 59, 0.12);
     }
     div[data-testid="stRadio"] label[data-baseweb="radio"] input[type="radio"] {
         /* sr-only: keep native radio in tab order (WCAG 2.1.1 Keyboard) */
@@ -194,22 +234,14 @@ def setup_page_config() -> None:
         border: 0;
     }
     div[data-testid="stRadio"] label[data-baseweb="radio"] input[type="radio"]:focus-visible ~ div {
-        /* focus ring on the pill; sibling combinator, no :has() dependency */
-        outline: 2px solid #0F172A;
-        outline-offset: 2px;
-        border-radius: 7px;
-    }
-    div[data-testid="stRadio"] label[data-baseweb="radio"] > div:first-child {
-        display: none;
-    }
-    div[data-testid="stRadio"] label[data-baseweb="radio"] > div:last-child {
-        font-family: var(--font-sans);
-        font-size: 0.8125rem;
-        font-weight: 600;
-        color: #475569;
-        padding: 0;
-        margin: 0;
-        line-height: 1.3;
+        /* focus ring on the pill; sibling combinator, no :has() dependency.
+           Inset (-3px) because the container has overflow:hidden and would clip
+           an outward ring. */
+        /* #0F172A dipilih, bukan secondary #4E36E2: ring harus kontras di dua
+           state (7.12:1 di atas putih, 1.28:1 di atas primary -> gagal). */
+        outline: 3px solid #0F172A;
+        outline-offset: -3px;
+        border-radius: 0;
     }
 
     /* Metric Cards - Multi-layered Depth & Compact Density */

@@ -6,6 +6,7 @@ Konteks (kenapa berkas ini ada):
             -> `data-baseweb` hanya ada di <label>, container rule tidak pernah match
     PR #19  perbaikan selector (1 baris), lolos
     PR #20  `display: none` pada input radio membunuh tab order (WCAG 2.1.1)
+    PR #22  desain iOS-pill diganti Material 3 filled segmented button
 
 Tiga kegagalan itu semuanya tidak terlihat dari diff CSS. Dua di antaranya tidak
 terlihat dari tes mana pun di repo ini. Berkas ini menutup celah yang bisa
@@ -39,8 +40,16 @@ RULE = re.compile(r"([^{}]*)\{([^{}]*)\}", re.S)
 
 
 def rules():
-    """(selector, body) untuk setiap rule CSS di ui/layout.py."""
-    return [(s.strip(), b) for s, b in RULE.findall(LAYOUT.read_text(encoding="utf-8"))]
+    """(selector, body) untuk setiap rule CSS di ui/layout.py.
+
+    Komentar sebelum rule ikut tertangkap regex `[^{}]*`, jadi harus dibuang
+    dulu -- kalau tidak, kata "label" di komentar membuat filter selector
+    meleset dan rule container dianggap tidak ada.
+    """
+    out = []
+    for sel, body in RULE.findall(LAYOUT.read_text(encoding="utf-8")):
+        out.append((re.sub(r"/\*.*?\*/", "", sel, flags=re.S).strip(), body))
+    return out
 
 
 def radio_rules():
@@ -89,10 +98,12 @@ def focus_ring_problems(selector: str, body: str) -> list:
     if ":has(" in selector:
         bad.append(":has() tidak didukung Firefox <121 / Chrome <105 / Safari <15.4")
     flat = body.replace("  ", " ")
-    if "outline: 2px solid" not in flat:
-        bad.append("outline 2px solid hilang (WCAG 2.4.7 butuh indikator fokus)")
+    if "outline: 3px solid" not in flat:
+        bad.append("outline 3px solid hilang (WCAG 2.4.7 butuh indikator fokus)")
     if "#0F172A" not in flat:
-        bad.append("warna outline bukan #0F172A")
+        bad.append("warna outline bukan #0F172A -- harus kontras di atas putih DAN primary")
+    if "outline-offset: -3px" not in flat:
+        bad.append("outline wajib inset: container overflow:hidden memotong ring keluar")
     return bad
 
 
@@ -130,7 +141,14 @@ class TestContainerSelector(unittest.TestCase):
         sel, body = hits[0]
         self.assertEqual(container_problems(sel), [], f"selector container cacat: {sel}")
         flat = body.replace("  ", " ")
-        for prop in ("background: #F1F5F9", "border-radius: 10px", "gap: 4px", "padding: 4px"):
+        for prop in (
+            "border: 1px solid #CBD5E1",   # M3 outline
+            "border-radius: 9999px",       # full pill
+            "gap: 0",                      # segments share the container edge
+            "padding: 0",
+            "min-height: 48px",   # 40px M3 + 8px agar tinggi ketuk >= 48 (WCAG 2.5.5)
+            "overflow: hidden",
+        ):
             with self.subTest(prop=prop):
                 self.assertIn(prop, flat, f"token container hilang: {prop}")
 
@@ -189,6 +207,38 @@ class TestFocusVisibleContract(unittest.TestCase):
         self.assertNotEqual(problems, [], ":focus-within ikut nyala saat klik mouse")
 
 
+class TestMaterial3SegmentGeometry(unittest.TestCase):
+    """M3 filled segmented button: tiap segmen rata, tipografi di div dalam.
+
+    `font-weight` pada <label> terbaca 400 di DOM Streamlit (label punya
+    style inline sendiri), jadi tipografi wajib di `label > div:last-child`.
+    """
+
+    def _rule(self, suffix):
+        hits = [(s, b) for s, b in radio_rules() if s.endswith(suffix)]
+        self.assertEqual(len(hits), 1, f"rule {suffix} wajib tepat satu: {[s for s, _ in hits]}")
+        return hits[0]
+
+    def test_segments_share_equal_width(self):
+        sel, body = self._rule('label[data-baseweb="radio"]')
+        flat = body.replace("  ", " ")
+        for prop in ("flex: 1 1 0", "min-height: 48px", "min-width: 0"):
+            with self.subTest(prop=prop):
+                self.assertIn(prop, flat)
+
+    def test_label_carries_no_typography(self):
+        _, body = self._rule('label[data-baseweb="radio"]')
+        self.assertNotIn("font-weight", body, "font-weight di label dibaca 400 -- pindahkan ke div:last-child")
+
+    def test_inner_div_carries_m3_typography(self):
+        _, body = self._rule('label[data-baseweb="radio"] > div:last-child')
+        flat = body.replace("  ", " ")
+        for prop in ("font-weight: 500", "letter-spacing: 0.1px", "white-space: nowrap",
+                     "align-self: stretch", "padding: 10px 16px", "color: #1E293B"):
+            with self.subTest(prop=prop):
+                self.assertIn(prop, flat)
+
+
 class TestPillStillPainted(unittest.TestCase):
     """Fix a11y tidak boleh menghapus gaya pill (regresi visual)."""
 
@@ -197,7 +247,7 @@ class TestPillStillPainted(unittest.TestCase):
         self.assertEqual(len(hits), 1, f"rule pill aktif wajib tepat satu: {[s for s, _ in hits]}")
         sel, body = hits[0]
         flat = body.replace("  ", " ")
-        for prop in ("background: #FFFFFF", "box-shadow", "font-weight: 700", "color: #0F172A"):
+        for prop in ("background: #7047EB", "color: #FFFFFF", "font-weight: 600"):
             with self.subTest(prop=prop):
                 self.assertIn(prop, flat, f"token pill aktif hilang: {prop}")
 
