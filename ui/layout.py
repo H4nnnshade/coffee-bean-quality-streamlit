@@ -173,6 +173,19 @@ def setup_page_config() -> None:
         width: 100%;
         max-width: 420px;
     }
+    /* Grup shrink-to-fit membagi lebar ke rata-rata label, bukan ke label
+       terpanjang: terukur grup 250.8px -> segmen 124.4px -> kotak teks 92px,
+       padahal "Unggah Berkas" butuh 102px. Selisih 9.5px itu bikin ellipsis
+       muncul di label utama yang normal. Jadi rantai container-nya diregangkan
+       (bukan padding yang dikurangi — defisitnya inheren, padding tidak
+       menambah ruang relatif). Scope ini hari ini berisi tepat satu elemen,
+       yaitu radio upload (diverifikasi di DOM), jadi stretch aman. */
+    .st-key-upload_mode_seg,
+    .st-key-upload_mode_seg > div[data-testid="stElementContainer"] {
+        align-items: stretch;
+        align-self: stretch;
+        width: 100%;
+    }
     .st-key-upload_mode_seg div[data-testid="stRadio"] label[data-baseweb="radio"] {
         flex: 1 1 0;
         min-width: 0;
@@ -210,6 +223,23 @@ def setup_page_config() -> None:
         border-radius: 0;
         transition: background-color 0.18s cubic-bezier(0.16, 1, 0.3, 1),
                     color 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    /* Degradasi label panjang: `text-overflow` di flex container TIDAK dirender
+       Chromium (teks jadi anonymous flex item -> properti mati senyap). Yang
+       mengellipsis adalah anak block-nya, yaitu <p> di dalam
+       div[data-testid="stMarkdownContainer"]; wrapper itu butuh min-width:0
+       supaya boleh menyusut lebih kecil dari kontennya. */
+    .st-key-upload_mode_seg div[data-testid="stRadio"] label[data-baseweb="radio"] > div:last-child > div[data-testid="stMarkdownContainer"] {
+        min-width: 0;
+        max-width: 100%;
+        overflow: hidden;
+    }
+    .st-key-upload_mode_seg div[data-testid="stRadio"] label[data-baseweb="radio"] > div:last-child p {
+        margin: 0;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
     .st-key-upload_mode_seg div[data-testid="stRadio"] label[data-baseweb="radio"]:hover > div:last-child {
         /* M3 hover: 8% on-surface overlay on the unselected segment */

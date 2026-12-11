@@ -24,13 +24,23 @@ matriks gate di PR #18-#20). Tripwire statis di sini menjaga kontrak teksnya,
 bukan menggantikan pengukuran browser.
 """
 
+import ast
+import io
 import pathlib
 import re
+import tokenize
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 LAYOUT = ROOT / "ui" / "layout.py"
+COMPONENTS = ROOT / "ui" / "components.py"
+THEME = ROOT / "theme.css"
 REQS = ROOT / "requirements.txt"
+
+# Guard scoping hanya memindai berkas-berkas ini. CSS radio yang ditulis di luar
+# daftar (mis. blok `unsafe_allow_html=True` baru) tidak tertangkap -- perluas
+# daftar saat menambah tempat styling.
+SCAN_TARGETS = (LAYOUT, THEME, COMPONENTS)
 
 # Streamlit dipin karena styling ini menyentuh internal DOM, bukan API publik.
 PINNED = "1.50.0"
@@ -43,7 +53,12 @@ RADIO = 'div[data-testid="stRadio"]'
 # label ~200px) dan chosen_split (3 opsi).
 SCOPE = ".st-key-upload_mode_seg"
 SCOPE_KEY = "upload_mode_seg"
-COMPONENTS = ROOT / "ui" / "components.py"
+
+# Batas token: `.st-key-upload_mode_segX` / `.st-key-upload_mode_seg2` BUKAN
+# scope. Pencocokan substring (`startswith`, `in`) meloloskan typo satu karakter
+# dan rename kelas, padahal efeknya CSS match nol elemen sementara suite hijau --
+# persis kelas kegagalan PR #18 yang berkas ini dibuat untuk mencegah.
+SCOPE_RE = re.compile(re.escape(SCOPE) + r"(?![A-Za-z0-9_-])")
 
 RULE = re.compile(r"([^{}]*)\{([^{}]*)\}", re.S)
 
@@ -63,6 +78,60 @@ def rules():
 
 def radio_rules():
     return [(s, b) for s, b in rules() if RADIO in s]
+
+
+def strip_comments(text: str, suffix: str) -> str:
+    """Buang komentar CSS/Python, JANGAN buang string.
+
+    Jebakan yang sudah kena tiga kali di PR ini:
+      * `/* ... */` ikut tertangkap regex rule dan mencemari selector
+      * komentar `#` berisi contoh selector -> guard merah palsu -> guard dimatikan
+      * regex triple-quote yang salah makan seluruh isi berkas -> guard hijau
+        selamanya karena memindai kekosongan. CSS segmented di `ui/layout.py`
+        HIDUP di dalam string triple-quote `st.markdown`, jadi string tidak boleh
+        disentuh sama sekali.
+
+    Docstring dibuang lewat `ast` (rentang baris presisi), komentar `#` lewat
+    `tokenize` (posisi kolom), jadi `#` di dalam string CSS tidak ikut terpotong.
+    """
+    if suffix == ".css":
+        return re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    if suffix != ".py":
+        return text
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:  # pragma: no cover - berkas repo selalu valid
+        return text
+    lines = text.splitlines()
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+            body = getattr(node, "body", None) or []
+            first = body[0] if body else None
+            if (isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant)
+                    and isinstance(first.value.value, str)):
+                for i in range(first.lineno - 1, (first.end_lineno or first.lineno)):
+                    lines[i] = ""
+    stripped = "\n".join(lines)
+    try:
+        toks = list(tokenize.generate_tokens(io.StringIO(stripped).readline))
+    except tokenize.TokenError:  # pragma: no cover
+        return stripped
+    buf = stripped.splitlines()
+    for tok in toks:
+        if tok.type == tokenize.COMMENT:
+            row, col = tok.start
+            buf[row - 1] = buf[row - 1][:col]
+    return "\n".join(buf)
+
+
+def unscoped_radio_lines(path: pathlib.Path) -> list:
+    """Baris selector radio (`RADIO`) yang tidak diawali token scope persis."""
+    css = strip_comments(path.read_text(encoding="utf-8"), path.suffix)
+    hits = []
+    for ln in css.splitlines():
+        if RADIO in ln and not SCOPE_RE.search(ln):
+            hits.append(ln.strip())
+    return hits
 
 
 def container_problems(selector: str) -> list:
@@ -258,15 +327,73 @@ class TestSelectorScoping(unittest.TestCase):
     """
 
     def test_every_radio_rule_is_scoped(self):
-        offenders = [s for s, _ in radio_rules() if not s.startswith(SCOPE)]
+        # tiap bagian selector group diuji sendiri: `SCOPE, div[stRadio]` lolos
+        # pemeriksaan prefix tapi tetap menyisakan satu rule global yang aktif.
+        offenders = []
+        for sel, _ in radio_rules():
+            for part in sel.split(","):
+                if not SCOPE_RE.match(part.strip()):
+                    offenders.append(sel)
+                    break
         self.assertEqual(offenders, [], f"rule radio tanpa scope: {offenders}")
 
-    def test_no_unscoped_radio_selector_in_layout(self):
-        text = LAYOUT.read_text(encoding="utf-8")
-        # buang komentar dulu supaya dokumentasi/penjelasan tidak dihitung
-        css = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
-        hits = [ln.strip() for ln in css.splitlines() if RADIO in ln and SCOPE not in ln]
-        self.assertEqual(hits, [], f"selector radio tanpa {SCOPE}: {hits}")
+    def test_no_unscoped_radio_selector_in_repo(self):
+        """Guard berlaku untuk layout.py, theme.css, DAN components.py.
+
+        CSS radio tidak hanya hidup di layout.py: `ui/components.py` penuh
+        `unsafe_allow_html=True`, dan `theme.css` ada di root. Guard yang cuma
+        memindai satu berkas hijau saat CSS ditulis di dua tempat lain.
+        """
+        offenders = {p.name: unscoped_radio_lines(p) for p in SCAN_TARGETS}
+        offenders = {k: v for k, v in offenders.items() if v}
+        self.assertEqual(offenders, {}, f"selector radio tanpa {SCOPE}: {offenders}")
+
+    def test_guard_catches_unscoped_rule_in_synthetic_files(self):
+        """Tes negatif sintetis: guard dibuktikan menggigit, bukan cuma repo bersih."""
+        py = (
+            "def f():\n"
+            "    st.markdown(f'''\n"
+            f'    {SCOPE} div[data-testid="stRadio"] {{ border-radius: 9999px; }}\n'
+            '    div[data-testid="stRadio"] { border-radius: 4px; }\n'
+            "    ''')\n"
+        )
+        hits = [ln.strip() for ln in strip_comments(py, ".py").splitlines()
+                if RADIO in ln and not SCOPE_RE.search(ln)]
+        self.assertEqual(len(hits), 1, f"rule unscoped di string Python harus terdeteksi: {hits}")
+        self.assertIn("border-radius: 4px", hits[0])
+
+        css = f"/* contoh: {RADIO} tanpa scope tidak dihitung */\n{SCOPE} {RADIO} {{ color: red; }}\n"
+        self.assertEqual([ln for ln in strip_comments(css, ".css").splitlines()
+                          if RADIO in ln and not SCOPE_RE.search(ln)], [])
+
+    def test_token_boundary_rejects_lookalike_scope(self):
+        """Typo/rename satu karakter membuat CSS match nol elemen; harus merah."""
+        for sel in (
+            '.st-key-upload_mode_segX div[data-testid="stRadio"]',
+            '.st-key-upload_mode_seg2 div[data-testid="stRadio"]',
+            '.st-key-upload_mode_seg-other div[data-testid="stRadio"]',
+        ):
+            with self.subTest(sel=sel):
+                self.assertIsNone(SCOPE_RE.match(sel))
+        self.assertIsNotNone(SCOPE_RE.match(f'{SCOPE} div[data-testid="stRadio"]'))
+
+    def test_comment_strip_does_not_eat_the_css(self):
+        """Versi destruktif (regex triple-quote salah) memindai kekosongan."""
+        stripped = strip_comments(LAYOUT.read_text(encoding="utf-8"), ".py")
+        self.assertGreater(len(stripped), 20000, "strip_comments membuang isi berkas")
+        self.assertIn("border-radius: 9999px", stripped, "CSS segmented hilang dari hasil strip")
+        self.assertNotIn("# Semua rule segmented", stripped, "komentar Python harusnya dibuang")
+
+    def test_commented_examples_do_not_red_the_guard(self):
+        """Komentar `#`/docstring berisi contoh selector bukan pelanggaran."""
+        py = (
+            '"""Contoh: div[data-testid="stRadio"] tanpa scope."""\n'
+            "def f():\n"
+            '    # jangan tulis div[data-testid="stRadio"] tanpa scope\n'
+            '    st.markdown("body { color: red; }")\n'
+        )
+        self.assertEqual([ln for ln in strip_comments(py, ".py").splitlines()
+                          if RADIO in ln and not SCOPE_RE.search(ln)], [])
 
     def test_uploader_radio_is_wrapped_in_scope_container(self):
         src = COMPONENTS.read_text(encoding="utf-8")
@@ -281,6 +408,75 @@ class TestSelectorScoping(unittest.TestCase):
         line_radio = next(ln for ln in seg.splitlines() if "st.radio(" in ln)
         self.assertGreater(len(line_radio) - len(line_radio.lstrip()), indent_wrapper,
                            "st.radio harus terindentasi di dalam blok with st.container(...)")
+
+
+class TestGroupGetsRoomForKeying(unittest.TestCase):
+    """Grup shrink-to-fit membagi lebar ke rata-rata label, bukan ke label
+    terpanjang. Terukur di app: grup 250.8px -> segmen 124.4px -> kotak teks
+    92px, padahal "Unggah Berkas" butuh 102px; celah 9.5px itu menyalakan
+    ellipsis di label normal yang mestinya utuh. Perbaikannya meregangkan rantai
+    container, bukan memotong padding: lebar segmen = rata-rata lebar teks, jadi
+    padding tidak menambah ruang relatif sama sekali. Regresi ini tidak kelihatan
+    dari diff CSS -- cuma dari geometri yang diukur.
+    """
+
+    def test_group_chain_is_stretched(self):
+        chain = f'{SCOPE} > div[data-testid="stElementContainer"]'
+        hits = [body for sel, body in rules()
+                if chain in [part.strip() for part in sel.split(",")]]
+        self.assertEqual(len(hits), 1, f"rule stretch rantai container hilang: {len(hits)}")
+        flat = hits[0].replace("  ", " ")
+        for prop in ("width: 100%", "align-items: stretch", "align-self: stretch"):
+            with self.subTest(prop=prop):
+                self.assertIn(prop, flat)
+
+    def test_radiogroup_fills_but_stays_capped(self):
+        hits = [(sel, body) for sel, body in radio_rules()
+                if sel.endswith('> div[role="radiogroup"]')]
+        self.assertEqual(len(hits), 1)
+        flat = hits[0][1].replace("  ", " ")
+        for prop in ("width: 100%", "max-width: 420px", "overflow: hidden"):
+            with self.subTest(prop=prop):
+                self.assertIn(prop, flat)
+
+
+class TestLongLabelDegradation(unittest.TestCase):
+    """Label lebih panjang harus terlihat terpotong, bukan hilang tanpa jejak.
+
+    `text-overflow: ellipsis` di flex container (div:last-child) TIDAK dirender
+    Chromium: teks jadi anonymous flex item dan propertinya mati senyap. Yang
+    mengellipsis adalah anak block-nya (`p` di dalam div[data-testid=
+    "stMarkdownContainer"]), dengan wrapper `min-width: 0` supaya boleh menyusut.
+    """
+
+    def test_text_node_rule_carries_ellipsis(self):
+        hits = [(s, b) for s, b in radio_rules() if "text-overflow: ellipsis" in b]
+        self.assertEqual(len(hits), 1, f"rule ellipsis wajib tepat satu: {[s for s, _ in hits]}")
+        sel, body = hits[0]
+        self.assertRegex(sel, r"> div:last-child p$")
+        flat = body.replace("  ", " ")
+        for prop in ("overflow: hidden", "text-overflow: ellipsis", "white-space: nowrap"):
+            with self.subTest(prop=prop):
+                self.assertIn(prop, flat)
+
+    def test_markdown_wrapper_allows_shrink(self):
+        hits = [(s, b) for s, b in radio_rules() if 'div[data-testid="stMarkdownContainer"]' in s]
+        self.assertEqual(len(hits), 1, f"rule wrapper markdown wajib tepat satu: {[s for s, _ in hits]}")
+        self.assertTrue(
+            hits[0][0].endswith('> div:last-child > div[data-testid="stMarkdownContainer"]'),
+            hits[0][0],
+        )
+        self.assertIn("min-width: 0", hits[0][1])
+
+    def test_flex_container_does_not_fake_ellipsis(self):
+        base = 'label[data-baseweb="radio"] > div:last-child'
+        hits = [(s, b) for s, b in radio_rules() if s.endswith(base)]
+        self.assertEqual(len(hits), 1, [s for s, _ in hits])
+        self.assertNotIn("text-overflow", hits[0][1],
+                         "text-overflow di flex container tidak dirender Chromium (properti mati)")
+        for sel, body in radio_rules():
+            if "> div:last-child" in sel and not sel.endswith(("p", "stMarkdownContainer]")):
+                self.assertNotIn("text-overflow", body, f"ellipsis di flex container: {sel}")
 
 
 class TestPillStillPainted(unittest.TestCase):
