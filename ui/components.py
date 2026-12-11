@@ -286,13 +286,17 @@ def render_uploader() -> Optional[Image.Image]:
     extension, byte-length, magic-byte and decompression-bomb checks apply.
     """
     if _camera_available():
-        mode = st.radio(
-            "Pilih mode input citra",
-            options=[INPUT_MODE_UPLOAD, INPUT_MODE_CAMERA],
-            horizontal=True,
-            key="image_input_mode",
-            label_visibility="collapsed",
-        )
+        # `key` -> Streamlit menambahkan kelas `st-key-upload_mode_seg` di wrapper.
+        # Segmented-button CSS di ui/layout.py di-scope ke kelas ini supaya radio
+        # lain (model_mode 4 opsi, chosen_split 3 opsi) tidak ikut terpotong.
+        with st.container(key="upload_mode_seg"):
+            mode = st.radio(
+                "Pilih mode input citra",
+                options=[INPUT_MODE_UPLOAD, INPUT_MODE_CAMERA],
+                horizontal=True,
+                key="image_input_mode",
+                label_visibility="collapsed",
+            )
     else:
         mode = INPUT_MODE_UPLOAD
 

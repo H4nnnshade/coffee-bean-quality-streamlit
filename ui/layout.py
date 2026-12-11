@@ -148,41 +148,117 @@ def setup_page_config() -> None:
         display: none !important;
     }
 
-    /* Segmented Control Radio - iOS-style Button Group */
-    div[data-testid="stRadio"] > div[role="radiogroup"] {
-        gap: 4px;
-        background: #F1F5F9;
-        padding: 4px;
-        border-radius: 10px;
-        border: 1px solid #E2E8F0;
+    /* Segmented Button - Material 3 Filled Segmented Button (upload mode selector)
+       SCOPE: hanya kontrol upload (`st.container(key="upload_mode_seg")`).
+       Radio lain (model_mode 4 opsi di layout.py, chosen_split 3 opsi di
+       components.py) sengaja TIDAK kena: label panjang + nowrap + overflow:hidden
+       akan terpotong keras, dan M3 segmented membatasi label pendek + maks 5 segmen.
+       Segment fill is painted on the inner text div (> div:last-child), which is
+       stretched to the full segment box; `font-weight` inside <label> resolves to
+       400 in Streamlit's DOM, so the label must not carry typography. */
+    .st-key-upload_mode_seg div[data-testid="stRadio"] > div[role="radiogroup"] {
         display: flex;
         flex-wrap: nowrap;
-    }
-    div[data-testid="stRadio"] label[data-baseweb="radio"] {
-        background: transparent;
-        border-radius: 7px;
-        padding: 7px 14px;
+        gap: 0 !important;
+        padding: 0;
         margin: 0;
+        border: 1px solid #CBD5E1;
+        border-radius: 9999px;
+        background: #FFFFFF;
+        overflow: hidden;
+        /* 48px, bukan 40px: tinggi ketuk segmen = tinggi visual (tidak ada
+           area ketuk tersembunyi karena overflow:hidden memotong overlay),
+           jadi M3 minimum 40px dinaikkan ke 48px untuk WCAG 2.5.5 Target Size. */
+        min-height: 48px;
+        width: 100%;
+        max-width: 420px;
+    }
+    /* Grup shrink-to-fit membagi lebar ke rata-rata label, bukan ke label
+       terpanjang: terukur grup 250.8px -> segmen 124.4px -> kotak teks 92px,
+       padahal "Unggah Berkas" butuh 102px. Selisih 9.5px itu bikin ellipsis
+       muncul di label utama yang normal. Jadi rantai container-nya diregangkan
+       (bukan padding yang dikurangi — defisitnya inheren, padding tidak
+       menambah ruang relatif). Scope ini hari ini berisi tepat satu elemen,
+       yaitu radio upload (diverifikasi di DOM), jadi stretch aman. */
+    .st-key-upload_mode_seg,
+    .st-key-upload_mode_seg > div[data-testid="stElementContainer"] {
+        align-items: stretch;
+        align-self: stretch;
+        width: 100%;
+    }
+    .st-key-upload_mode_seg div[data-testid="stRadio"] label[data-baseweb="radio"] {
+        flex: 1 1 0;
+        min-width: 0;
+        min-height: 48px;
+        margin: 0;
+        padding: 0;
         border: none;
-        transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
-        cursor: pointer;
-        flex: 1;
+        background: transparent;
+        border-radius: 0;
+        display: flex;
+        align-items: stretch;
         text-align: center;
+        position: relative;
+        cursor: pointer;
+    }
+    .st-key-upload_mode_seg div[data-testid="stRadio"] label[data-baseweb="radio"] > div:first-child {
+        display: none;
+    }
+    .st-key-upload_mode_seg div[data-testid="stRadio"] label[data-baseweb="radio"] > div:last-child {
+        flex: 1 1 auto;
+        min-width: 0;
+        align-self: stretch;
         display: flex;
         align-items: center;
         justify-content: center;
-        position: relative;
+        /* Padding inline lewat variabel supaya lebar sempit bisa dirapatkan
+           tanpa menduplikasi selector rule ini (duplikat bikin guard "tepat
+           satu rule" merah). Default M3 = 16px. */
+        padding: 10px var(--seg-pad-x, 16px);
+        margin: 0;
+        font-family: var(--font-sans);
+        font-size: 0.875rem;
+        font-weight: 500;
+        letter-spacing: 0.1px;
+        line-height: 1.25;
+        color: #1E293B;
+        white-space: nowrap;
+        border-radius: 0;
+        transition: background-color 0.18s cubic-bezier(0.16, 1, 0.3, 1),
+                    color 0.18s cubic-bezier(0.16, 1, 0.3, 1);
     }
-    div[data-testid="stRadio"] label[data-baseweb="radio"]:hover {
-        background: rgba(255, 255, 255, 0.5);
+    /* Degradasi label panjang: `text-overflow` di flex container TIDAK dirender
+       Chromium (teks jadi anonymous flex item -> properti mati senyap). Yang
+       mengellipsis adalah anak block-nya, yaitu <p> di dalam
+       div[data-testid="stMarkdownContainer"]; wrapper itu butuh min-width:0
+       supaya boleh menyusut lebih kecil dari kontennya. */
+    .st-key-upload_mode_seg div[data-testid="stRadio"] label[data-baseweb="radio"] > div:last-child > div[data-testid="stMarkdownContainer"] {
+        min-width: 0;
+        max-width: 100%;
+        overflow: hidden;
     }
-    div[data-testid="stRadio"] label[data-baseweb="radio"] input[type="radio"]:checked ~ div {
-        background: #FFFFFF;
-        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.06);
-        font-weight: 700;
-        color: #0F172A;
+    .st-key-upload_mode_seg div[data-testid="stRadio"] label[data-baseweb="radio"] > div:last-child p {
+        margin: 0;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
-    div[data-testid="stRadio"] label[data-baseweb="radio"] input[type="radio"] {
+    .st-key-upload_mode_seg div[data-testid="stRadio"] label[data-baseweb="radio"]:hover > div:last-child {
+        /* M3 hover: 8% on-surface overlay on the unselected segment */
+        background: rgba(30, 41, 59, 0.08);
+    }
+    .st-key-upload_mode_seg div[data-testid="stRadio"] label[data-baseweb="radio"] input[type="radio"]:checked ~ div {
+        /* M3 selected: primary container fill + on-primary label */
+        background: #7047EB !important;
+        color: #FFFFFF !important;
+        font-weight: 600;
+    }
+    .st-key-upload_mode_seg div[data-testid="stRadio"] label[data-baseweb="radio"]:active > div:last-child {
+        /* M3 pressed: 12% on-surface; selected segment keeps its !important fill */
+        background: rgba(30, 41, 59, 0.12);
+    }
+    .st-key-upload_mode_seg div[data-testid="stRadio"] label[data-baseweb="radio"] input[type="radio"] {
         /* sr-only: keep native radio in tab order (WCAG 2.1.1 Keyboard) */
         opacity: 0;
         position: absolute;
@@ -193,23 +269,30 @@ def setup_page_config() -> None:
         pointer-events: none;
         border: 0;
     }
-    div[data-testid="stRadio"] label[data-baseweb="radio"] input[type="radio"]:focus-visible ~ div {
-        /* focus ring on the pill; sibling combinator, no :has() dependency */
-        outline: 2px solid #0F172A;
-        outline-offset: 2px;
-        border-radius: 7px;
+    .st-key-upload_mode_seg div[data-testid="stRadio"] label[data-baseweb="radio"] input[type="radio"]:focus-visible ~ div {
+        /* focus ring on the pill; sibling combinator, no :has() dependency.
+           Inset (-3px) because the container has overflow:hidden and would clip
+           an outward ring. */
+        /* #0F172A dipilih, bukan secondary #4E36E2: ring harus kontras di dua
+           state. #0F172A: 17.85:1 di atas putih, 3.22:1 di atas primary #7047EB.
+           #4E36E2 hanya 1.28:1 di atas primary -> ring tak terlihat saat segmen
+           terpilih yang fokus. */
+        outline: 3px solid #0F172A;
+        outline-offset: -3px;
+        border-radius: 0;
     }
-    div[data-testid="stRadio"] label[data-baseweb="radio"] > div:first-child {
-        display: none;
-    }
-    div[data-testid="stRadio"] label[data-baseweb="radio"] > div:last-child {
-        font-family: var(--font-sans);
-        font-size: 0.8125rem;
-        font-weight: 600;
-        color: #475569;
-        padding: 0;
-        margin: 0;
-        line-height: 1.3;
+
+    /* Lebar sempit + font fallback. Di 320px (acuan WCAG 1.4.10) padding 16px
+       menyisakan kotak teks 103px untuk teks 101.7px -- slack 1.3px. Kalau
+       webfont Source Sans gagal dimuat, fallback melebar (terukur di 320px:
+       system-ui 112px, monospace 126.5px) dan label utama terpotong, padahal
+       ini label normal. Padding inline dirapatkan di <=360px: content jadi
+       116px, system-ui slack +4.0. Monospace tetap terpotong (-10.5) -- itu
+       stress case, bukan fallback realistis untuk stack app ini. */
+    @media (max-width: 360px) {
+        .st-key-upload_mode_seg {
+            --seg-pad-x: 10px;
+        }
     }
 
     /* Metric Cards - Multi-layered Depth & Compact Density */

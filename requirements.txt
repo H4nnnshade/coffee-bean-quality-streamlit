@@ -1,4 +1,8 @@
-streamlit>=1.30.0
+# Streamlit dipin eksplisit: segmented control bergantung pada internal DOM
+# (data-testid="stRadio", data-baseweb="radio", label > div:first-child/div:last-child,
+# div[role="radiogroup"]). Versi lain = selector bisa mati tanpa tes merah.
+# Naikkan pin hanya setelah verifikasi DOM + 8/8 focusable di versi baru.
+streamlit==1.50.0
 torch>=2.0.0
 torchvision>=0.15.0
 scikit-learn>=1.3.0
