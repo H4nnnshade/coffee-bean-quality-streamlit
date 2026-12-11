@@ -148,6 +148,55 @@ def setup_page_config() -> None:
         display: none !important;
     }
 
+    /* Segmented Control Radio - iOS-style Button Group */
+    div[data-testid="stRadio"][data-baseweb="radio"] > div[role="radiogroup"] {
+        gap: 4px;
+        background: #F1F5F9;
+        padding: 4px;
+        border-radius: 10px;
+        border: 1px solid #E2E8F0;
+        display: flex;
+        flex-wrap: nowrap;
+    }
+    div[data-testid="stRadio"] label[data-baseweb="radio"] {
+        background: transparent;
+        border-radius: 7px;
+        padding: 7px 14px;
+        margin: 0;
+        border: none;
+        transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+        cursor: pointer;
+        flex: 1;
+        text-align: center;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    div[data-testid="stRadio"] label[data-baseweb="radio"]:hover {
+        background: rgba(255, 255, 255, 0.5);
+    }
+    div[data-testid="stRadio"] label[data-baseweb="radio"] input[type="radio"]:checked ~ div {
+        background: #FFFFFF;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.06);
+        font-weight: 700;
+        color: #0F172A;
+    }
+    div[data-testid="stRadio"] label[data-baseweb="radio"] input[type="radio"] {
+        display: none;
+    }
+    div[data-testid="stRadio"] label[data-baseweb="radio"] > div:first-child {
+        display: none;
+    }
+    div[data-testid="stRadio"] label[data-baseweb="radio"] > div:last-child {
+        font-family: var(--font-sans);
+        font-size: 0.8125rem;
+        font-weight: 600;
+        color: #475569;
+        padding: 0;
+        margin: 0;
+        line-height: 1.3;
+    }
+
     /* Metric Cards - Multi-layered Depth & Compact Density */
     div[data-testid="stMetric"] {
         background: #FFFFFF;
