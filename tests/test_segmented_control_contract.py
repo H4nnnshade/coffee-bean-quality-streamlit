@@ -1,0 +1,206 @@
+"""Kontrak segmented control: pin versi Streamlit + tripwire CSS yang pernah gagal.
+
+Konteks (kenapa berkas ini ada):
+
+    PR #18  selector `div[data-testid="stRadio"][data-baseweb="radio"]`
+            -> `data-baseweb` hanya ada di <label>, container rule tidak pernah match
+    PR #19  perbaikan selector (1 baris), lolos
+    PR #20  `display: none` pada input radio membunuh tab order (WCAG 2.1.1)
+
+Tiga kegagalan itu semuanya tidak terlihat dari diff CSS. Dua di antaranya tidak
+terlihat dari tes mana pun di repo ini. Berkas ini menutup celah yang bisa
+ditutup secara statis:
+
+    asersi pin versi streamlit                                    0  -> 1
+    asersi input radio TIDAK `display: none` (tab order)          0  -> 1
+    asersi selector container tanpa `data-baseweb` di wrapper     0  -> 1
+    asersi rule focus-visible ada (WCAG 2.4.7)                    0  -> 1
+    asersi tidak pakai `:has()` pada rule radio (kompat)          0  -> 1
+
+Yang TIDAK bisa dibuktikan berkas ini: apakah selector benar-benar mengenai DOM
+Streamlit yang berjalan. Itu butuh computed style nyata (lihat scripts/ dan
+matriks gate di PR #18-#20). Tripwire statis di sini menjaga kontrak teksnya,
+bukan menggantikan pengukuran browser.
+"""
+
+import pathlib
+import re
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+LAYOUT = ROOT / "ui" / "layout.py"
+REQS = ROOT / "requirements.txt"
+
+# Streamlit dipin karena styling ini menyentuh internal DOM, bukan API publik.
+PINNED = "1.50.0"
+
+RADIO = 'div[data-testid="stRadio"]'
+RULE = re.compile(r"([^{}]*)\{([^{}]*)\}", re.S)
+
+
+def rules():
+    """(selector, body) untuk setiap rule CSS di ui/layout.py."""
+    return [(s.strip(), b) for s, b in RULE.findall(LAYOUT.read_text(encoding="utf-8"))]
+
+
+def radio_rules():
+    return [(s, b) for s, b in rules() if RADIO in s]
+
+
+def container_problems(selector: str) -> list:
+    """Wrapper `div[data-testid="stRadio"]` tidak punya `data-baseweb`.
+
+    Rule yang menempelkan `[data-baseweb="radio"]` ke wrapper tidak akan pernah
+    match -- itu persis bug PR #18. Container = elemen `stRadio` itu sendiri.
+    """
+    bad = []
+    if "[data-baseweb" in selector.split(">")[0]:
+        bad.append("data-baseweb menempel di wrapper stRadio (tidak ada di DOM)")
+    if 'div[role="radiogroup"]' not in selector:
+        bad.append("rule container tidak menargetkan div[role=radiogroup]")
+    return bad
+
+
+def sr_only_problems(body: str) -> list:
+    """Input radio wajib sr-only, bukan `display: none`.
+
+    `display: none` mengeluarkan input dari tab order dan accessibility tree:
+    panah kiri/kanan mati, Tab tidak pernah berhenti di group (WCAG 2.1.1).
+    """
+    bad = []
+    flat = re.sub(r"/\*.*?\*/", "", body, flags=re.S)
+    if re.search(r"display\s*:\s*none", flat):
+        bad.append("display:none mengeluarkan input dari tab order (WCAG 2.1.1)")
+    for prop in ("opacity: 0", "position: absolute", "width: 1px", "height: 1px"):
+        if prop.replace(" ", "") not in flat.replace(" ", ""):
+            bad.append(f"properti sr-only hilang: {prop}")
+    if "pointer-events: none" not in flat.replace("  ", " "):
+        # pointer-events:none wajib: input 1px absolut tidak boleh menutupi area klik
+        bad.append("pointer-events:none hilang -- input 1px bisa menutupi area klik")
+    return bad
+
+
+def focus_ring_problems(selector: str, body: str) -> list:
+    bad = []
+    if "focus-visible" not in selector:
+        bad.append("rule fokus tidak memakai :focus-visible (pointer user ikut kena kalau :focus-within)")
+    if "~" not in selector:
+        bad.append("rule fokus tidak memakai sibling combinator (input mendahului div pill)")
+    if ":has(" in selector:
+        bad.append(":has() tidak didukung Firefox <121 / Chrome <105 / Safari <15.4")
+    flat = body.replace("  ", " ")
+    if "outline: 2px solid" not in flat:
+        bad.append("outline 2px solid hilang (WCAG 2.4.7 butuh indikator fokus)")
+    if "#0F172A" not in flat:
+        bad.append("warna outline bukan #0F172A")
+    return bad
+
+
+class TestStreamlitVersionPinned(unittest.TestCase):
+    """Pin eksplisit: parity localhost <-> cloud harus bisa ditegakkan."""
+
+    def test_requirements_pin_exact(self):
+        text = REQS.read_text(encoding="utf-8")
+        line = [ln for ln in text.splitlines() if ln.strip().startswith("streamlit")]
+        self.assertEqual(len(line), 1, f"entri streamlit harus tepat satu: {line}")
+        spec = line[0].split("#")[0].strip()
+        self.assertEqual(
+            spec, f"streamlit=={PINNED}",
+            f"streamlit harus dipin eksak, dapat {spec!r}. "
+            "Segmented control bergantung pada internal DOM; rentang versi bebas "
+            "membuat klaim DONE hanya berlaku untuk environment yang diukur.",
+        )
+
+    def test_pin_has_teeth(self):
+        for bad in ("streamlit>=1.30.0", "streamlit>=1.50.0", "streamlit", "streamlit~=1.50"):
+            with self.subTest(bad=bad):
+                line = bad.split("#")[0].strip()
+                self.assertNotEqual(line, f"streamlit=={PINNED}")
+
+
+class TestContainerSelector(unittest.TestCase):
+    """PR #18: `data-baseweb` di wrapper tidak ada di DOM -> rule tidak pernah match."""
+
+    def test_exactly_one_container_rule_and_it_matches_real_dom(self):
+        hits = [
+            (s, b) for s, b in radio_rules()
+            if 'div[role="radiogroup"]' in s and "input" not in s and "label" not in s
+        ]
+        self.assertEqual(len(hits), 1, f"rule container wajib tepat satu: {[s for s, _ in hits]}")
+        sel, body = hits[0]
+        self.assertEqual(container_problems(sel), [], f"selector container cacat: {sel}")
+        flat = body.replace("  ", " ")
+        for prop in ("background: #F1F5F9", "border-radius: 10px", "gap: 4px", "padding: 4px"):
+            with self.subTest(prop=prop):
+                self.assertIn(prop, flat, f"token container hilang: {prop}")
+
+    def test_old_broken_selector_is_rejected(self):
+        bad = f'div[data-testid="stRadio"][data-baseweb="radio"] > div[role="radiogroup"]'
+        self.assertNotEqual(container_problems(bad), [], "selector PR #18 harus tertolak")
+        good = f'div[data-testid="stRadio"] > div[role="radiogroup"]'
+        self.assertEqual(container_problems(good), [])
+
+
+class TestRadioInputStaysFocusable(unittest.TestCase):
+    """PR #20: `display:none` membunuh navigasi keyboard."""
+
+    def test_input_rule_is_sr_only(self):
+        hits = [
+            (s, b) for s, b in radio_rules()
+            if s.endswith('input[type="radio"]') and ":" not in s.split('input[type="radio"]')[1]
+        ]
+        self.assertEqual(len(hits), 1, f"rule sr-only input wajib tepat satu: {[s for s, _ in hits]}")
+        sel, body = hits[0]
+        self.assertEqual(sr_only_problems(body), [], f"rule input cacat: {sel}\n{body}")
+
+    def test_display_none_variant_is_rejected(self):
+        self.assertNotEqual(
+            sr_only_problems("display: none;"), [],
+            "display:none harus tertolak -- ini regresi PR #20",
+        )
+
+    def test_no_radio_rule_removes_input_from_layout_by_display_none(self):
+        offenders = [
+            s for s, b in radio_rules()
+            if 'input[type="radio"]' in s and re.search(r"display\s*:\s*none", re.sub(r"/\*.*?\*/", "", b, flags=re.S))
+        ]
+        self.assertEqual(offenders, [], f"rule radio memakai display:none: {offenders}")
+
+
+class TestFocusVisibleContract(unittest.TestCase):
+    """PR #20: tanpa ring, WCAG 2.4.7 (Level AA) gagal."""
+
+    def test_focus_rule_exists_and_is_compatible(self):
+        hits = [(s, b) for s, b in radio_rules() if "focus-visible" in s]
+        self.assertEqual(len(hits), 1, f"rule focus-visible wajib tepat satu: {[s for s, _ in hits]}")
+        sel, body = hits[0]
+        self.assertEqual(focus_ring_problems(sel, body), [], f"rule fokus cacat: {sel}\n{body}")
+
+    def test_has_variant_is_rejected(self):
+        bad = (
+            f'{RADIO} label[data-baseweb="radio"]:has(input[type="radio"]:focus-visible)',
+            "outline: 2px solid #0F172A;",
+        )
+        self.assertNotEqual(focus_ring_problems(*bad), [], ":has() harus tertolak (kompatibilitas)")
+
+    def test_focus_within_variant_is_rejected(self):
+        bad = (f'{RADIO} label:focus-within', "outline: 2px solid #0F172A;")
+        problems = focus_ring_problems(*bad)
+        self.assertNotEqual(problems, [], ":focus-within ikut nyala saat klik mouse")
+
+
+class TestPillStillPainted(unittest.TestCase):
+    """Fix a11y tidak boleh menghapus gaya pill (regresi visual)."""
+
+    def test_checked_pill_rule(self):
+        hits = [(s, b) for s, b in radio_rules() if "checked" in s and "~" in s]
+        self.assertEqual(len(hits), 1, f"rule pill aktif wajib tepat satu: {[s for s, _ in hits]}")
+        sel, body = hits[0]
+        flat = body.replace("  ", " ")
+        for prop in ("background: #FFFFFF", "box-shadow", "font-weight: 700", "color: #0F172A"):
+            with self.subTest(prop=prop):
+                self.assertIn(prop, flat, f"token pill aktif hilang: {prop}")
+
+
+if __name__ == "__main__":
+    unittest.main()
