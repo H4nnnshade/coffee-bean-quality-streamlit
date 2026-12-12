@@ -166,20 +166,27 @@ def setup_page_config() -> None:
         border-radius: 9999px;
         background: #FFFFFF;
         overflow: hidden;
-        /* 48px, bukan 40px: tinggi ketuk segmen = tinggi visual (tidak ada
-           area ketuk tersembunyi karena overflow:hidden memotong overlay),
-           jadi M3 minimum 40px dinaikkan ke 48px untuk WCAG 2.5.5 Target Size. */
-        min-height: 48px;
-        width: 100%;
-        max-width: 420px;
+        /* 44px, bukan 40px M3: tinggi ketuk segmen = tinggi visual (tidak ada
+           area ketuk tersembunyi karena overflow:hidden memotong overlay), jadi
+           M3 minimum 40px dinaikkan ke 44px -- ambang WCAG 2.5.5 AAA. 42px
+           lolos 2.5.8 AA (24px) saja, jadi 42 bukan kandidat. */
+        min-height: 44px;
+        /* Hug, bukan selebar kolom. Dengan `width: 100%`, dua label pendek
+           mengisi dua segmen 209px: teks 13px di pill 209x44 menyisakan slack
+           75px, dan itu yang terlihat tidak proporsional. `fit-content` membuat
+           pill selebar isinya (terukur 196.6px di 1440px), `max-width: 100%`
+           menjaganya tidak melewati kolom di layar sempit. */
+        width: fit-content;
+        max-width: 100%;
     }
-    /* Grup shrink-to-fit membagi lebar ke rata-rata label, bukan ke label
-       terpanjang: terukur grup 250.8px -> segmen 124.4px -> kotak teks 92px,
-       padahal "Unggah Berkas" butuh 102px. Selisih 9.5px itu bikin ellipsis
-       muncul di label utama yang normal. Jadi rantai container-nya diregangkan
-       (bukan padding yang dikurangi — defisitnya inheren, padding tidak
-       menambah ruang relatif). Scope ini hari ini berisi tepat satu elemen,
-       yaitu radio upload (diverifikasi di DOM), jadi stretch aman. */
+    /* Rantai container tetap diregangkan (bukan `justify-content: center`)
+       supaya pill duduk rata kiri seperti kontrol lain di kolom ini. Lebar
+       pill sendiri ditentukan `width: fit-content` di atas, jadi stretch di
+       sini tidak memaksa segmen melebar lagi: segmen kini seukuran labelnya
+       (`flex: 0 1 auto`), sehingga pembagian rata yang dulu memotong "Unggah
+       Berkas" (grup 250.8px -> segmen 124.4px -> kotak teks 92px) tidak
+       terjadi. Scope ini berisi tepat satu elemen, yaitu radio upload
+       (diverifikasi di DOM), jadi stretch aman. */
     .st-key-upload_mode_seg,
     .st-key-upload_mode_seg > div[data-testid="stElementContainer"] {
         align-items: stretch;
@@ -187,9 +194,13 @@ def setup_page_config() -> None:
         width: 100%;
     }
     .st-key-upload_mode_seg div[data-testid="stRadio"] label[data-baseweb="radio"] {
-        flex: 1 1 0;
+        /* 0 1 auto: basis = lebar isi label, jadi "Unggah Berkas" dan
+           "Kamera Live" dapat porsi sesuai panjangnya (terukur 104.8 / 89.8px),
+           bukan dibagi rata 209px. `1 1 0` dilarang kembali: itu sumber pill
+           gemuk yang dilaporkan user. */
+        flex: 0 1 auto;
         min-width: 0;
-        min-height: 48px;
+        min-height: 44px;
         margin: 0;
         padding: 0;
         border: none;
@@ -205,19 +216,24 @@ def setup_page_config() -> None:
         display: none;
     }
     .st-key-upload_mode_seg div[data-testid="stRadio"] label[data-baseweb="radio"] > div:last-child {
-        flex: 1 1 auto;
+        flex: 0 0 auto;
         min-width: 0;
         align-self: stretch;
         display: flex;
         align-items: center;
         justify-content: center;
-        /* Padding inline lewat variabel supaya lebar sempit bisa dirapatkan
-           tanpa menduplikasi selector rule ini (duplikat bikin guard "tepat
-           satu rule" merah). Default M3 = 16px. */
-        padding: 10px var(--seg-pad-x, 16px);
+        /* 11px, bukan 16px M3: pill sudah hug, jadi padding hanya menentukan
+           jarak tepi ke teks (kotak teks "Unggah Berkas" 13px = 82.8px).
+           Variabel `--seg-pad-x` dibuang: satu-satunya alasannya ada adalah
+           menambal segmen 209px yang sempit di 320px, dan tekanan itu hilang
+           setelah hug. */
+        padding: 10px 11px;
         margin: 0;
         font-family: var(--font-sans);
-        font-size: 0.875rem;
+        /* 13px wajib di sini DAN di rule <p> di bawah. Rule <p> milik Streamlit
+           (computed 16px) mengalahkan font-size warisan dari div ini, jadi nilai
+           di baris ini saja tidak pernah sampai ke teks yang terlihat. */
+        font-size: 0.8125rem;
         font-weight: 500;
         letter-spacing: 0.1px;
         line-height: 1.25;
@@ -243,6 +259,21 @@ def setup_page_config() -> None:
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+        /* Tiga properti tipografi WAJIB diulang di sini, bukan satu: `<p>`
+           membawa style Streamlit sendiri (fs 16px, fw 400, family "Source
+           Sans") sehingga warisan dari div induk tidak sampai ke teks yang
+           terlihat. Cukup `font-size` saja menghasilkan teks 13px ber-weight
+           400 ber-font Source Sans di dalam pill -- terukur di DOM.
+           - `font-family: var(--font-sans)` bukan `inherit`: induk terdekat
+             (`div[data-testid="stMarkdownContainer"]`) diberi Streamlit
+             "Source Sans", jadi `inherit` mengembalikan font yang salah.
+           - `font-weight: inherit` (bukan 500/600 literal): memberi 600 di
+             segmen aktif dan 500 di pasif tanpa rule duplikat, mengikuti
+             `:checked ~ div`. */
+        font-family: var(--font-sans);
+        font-weight: inherit;
+        font-size: 0.8125rem;
+        line-height: 1.25;
     }
     .st-key-upload_mode_seg div[data-testid="stRadio"] label[data-baseweb="radio"]:hover > div:last-child {
         /* M3 hover: 8% on-surface overlay on the unselected segment */
@@ -282,18 +313,11 @@ def setup_page_config() -> None:
         border-radius: 0;
     }
 
-    /* Lebar sempit + font fallback. Di 320px (acuan WCAG 1.4.10) padding 16px
-       menyisakan kotak teks 103px untuk teks 101.7px -- slack 1.3px. Kalau
-       webfont Source Sans gagal dimuat, fallback melebar (terukur di 320px:
-       system-ui 112px, monospace 126.5px) dan label utama terpotong, padahal
-       ini label normal. Padding inline dirapatkan di <=360px: content jadi
-       116px, system-ui slack +4.0. Monospace tetap terpotong (-10.5) -- itu
-       stress case, bukan fallback realistis untuk stack app ini. */
-    @media (max-width: 360px) {
-        .st-key-upload_mode_seg {
-            --seg-pad-x: 10px;
-        }
-    }
+    /* Lebar sempit: tidak ada lagi override padding. Dulu di <=360px padding
+       dirapatkan ke 10px karena `width: 100%` memaksa segmen 209px dan kotak
+       teks "Unggah Berkas" cuma 103px (slack 1.3px). Dengan pill hug 196.6px
+       dan teks 13px (82.8px), 320px (acuan WCAG 1.4.10) menyisakan ruang
+       berlebih, jadi blok @media itu dihapus -- bukan dilonggarkan. */
 
     /* Metric Cards - Multi-layered Depth & Compact Density */
     div[data-testid="stMetric"] {
