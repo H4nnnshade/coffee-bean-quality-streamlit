@@ -1,32 +1,61 @@
 """Kontrak dependency: setiap baris torch/torchvision dipin per platform.
 
-Kenapa tuple, bukan dict: `torch` muncul **dua kali** (linux `+cpu`, macOS polos).
-Parser `dict` last-wins akan membuang salah satunya dan guard-nya tetap hijau --
-persis kelas hijau-palsu yang jadi alasan berkas ini berbentuk tuple set.
+Kenapa tuple, bukan dict: `torch` muncul **dua kali** (linux `+cpu`, non-linux
+polos). Parser `dict` last-wins akan membuang salah satunya dan guard-nya tetap
+hijau -- persis kelas hijau-palsu yang jadi alasan berkas ini berbentuk tuple set.
+
+Kenapa marker non-linux berbentuk `sys_platform != "linux"`, bukan
+`sys_platform == "darwin" and platform_machine == "arm64"`: marker yang terlalu
+sempit membuat Intel Mac dan Windows **tidak match baris apa pun**. pip lalu
+selesai `rc=0` tanpa `torch` terpasang, dan app baru meledak `ImportError` jauh di
+`services/predictor.py`. Kegagalan senyap. Dengan `!= "linux"` baris tetap match
+di Intel Mac, resolver gagal keras (`No matching distribution found`) karena wheel
+macOS torch 2.15.0 hanya `macosx_14_0_arm64` -- pesan benar, bukan ledakan nanti.
 
 Yang dikunci:
 - `--extra-index-url https://download.pytorch.org/whl/cpu` (sumber `+cpu`)
-- 4 pasang pin lengkap dengan markernya (linux `+cpu`, darwin arm64 tanpa `+cpu`)
+- 4 pasang pin lengkap dengan markernya (linux `+cpu`, non-linux polos)
+- tiap platform: **tepat satu** baris `torch` dan **tepat satu** `torchvision`
+- marker tidak boleh menyebut `platform_machine` (kelas 0-match di atas)
 - tanpa `--hash` (mode hash pip global: semua baris wajib `==` + hash per platform)
 - `scikit-learn==1.6.1` selaras dengan `tests/golden/svm_decision_function.json`
-- tidak ada `runtime.txt`/`.python-version`: Cloud tidak membacanya, interpreter
-  dipilih di dialog Advanced settings saat deploy
+- dukungan interpreter cocok dengan inventaris wheel terekam (README punya data)
+- tidak ada `runtime.txt`/`.python-version`: Cloud tidak membacanya
 """
 
 import json
 import pathlib
 import unittest
 
+from packaging.markers import Marker
+from packaging.specifiers import SpecifierSet
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 REQUIREMENTS = ROOT / "requirements.txt"
-GOLDEN = ROOT / "tests" / "golden" / "svm_decision_function.json"
+README = ROOT / "README.md"
+GOLDEN_SVM = ROOT / "tests" / "golden" / "svm_decision_function.json"
+GOLDEN_DEPS = ROOT / "tests" / "golden" / "dependency_metadata.json"
 PYTORCH_INDEX = "https://download.pytorch.org/whl/cpu"
 
 EXPECTED_PINS = {
     ("torch", "==2.15.0+cpu", 'sys_platform == "linux"'),
     ("torchvision", "==0.29.2+cpu", 'sys_platform == "linux"'),
-    ("torch", "==2.15.0", 'sys_platform == "darwin" and platform_machine == "arm64"'),
-    ("torchvision", "==0.29.2", 'sys_platform == "darwin" and platform_machine == "arm64"'),
+    ("torch", "==2.15.0", 'sys_platform != "linux"'),
+    ("torchvision", "==0.29.2", 'sys_platform != "linux"'),
+}
+
+# Matriks platform yang harus punya tepat satu pin jatuh tempo.
+PLATFORMS = {
+    "linux/x86_64": {"sys_platform": "linux", "platform_machine": "x86_64",
+                     "os_name": "posix", "python_version": "3.12"},
+    "linux/aarch64": {"sys_platform": "linux", "platform_machine": "aarch64",
+                      "os_name": "posix", "python_version": "3.12"},
+    "darwin/arm64": {"sys_platform": "darwin", "platform_machine": "arm64",
+                     "os_name": "posix", "python_version": "3.12"},
+    "darwin/x86_64": {"sys_platform": "darwin", "platform_machine": "x86_64",
+                      "os_name": "posix", "python_version": "3.12"},
+    "win32/AMD64": {"sys_platform": "win32", "platform_machine": "AMD64",
+                    "os_name": "nt", "python_version": "3.12"},
 }
 
 
@@ -63,6 +92,12 @@ def parsed_requirements(path=REQUIREMENTS):
     return pins, indexes, options
 
 
+def matches(marker_text, environment):
+    if not marker_text:
+        return True
+    return Marker(marker_text).evaluate(environment)
+
+
 class TestDependencyPins(unittest.TestCase):
     def test_pytorch_cpu_index_declared(self):
         _, _, options = parsed_requirements()
@@ -87,6 +122,30 @@ class TestDependencyPins(unittest.TestCase):
                 self.assertTrue(spec.startswith("=="), f"{name} bukan pin eksak: {spec}")
                 self.assertTrue(marker, f"{name} tanpa marker platform -> dua baris saling menimpa")
 
+    def test_every_supported_platform_resolves_exactly_one_pin(self):
+        """Nol match = pip hijau tanpa torch (bug senyap). Dua match = satu baris
+        menimpa yang lain. Keduanya merah di sini, di kelima platform."""
+        pins, _, _ = parsed_requirements()
+        for label, environment in PLATFORMS.items():
+            for package in ("torch", "torchvision"):
+                hits = [pin for pin in pins
+                        if pin[0] == package and matches(pin[2], environment)]
+                self.assertEqual(
+                    len(hits), 1,
+                    f"{label}: {package} cocok {len(hits)} baris "
+                    f"({'pip sukses tanpa paket' if not hits else 'pin bertumpuk'})",
+                )
+
+    def test_marker_never_keys_on_platform_machine(self):
+        """`platform_machine == "arm64"` persis yang membuat Intel Mac/Windows
+        0-match. Marker boleh membedakan platform, tidak boleh mempersempit
+        arsitektur di dalam platform yang sama."""
+        pins, _, _ = parsed_requirements()
+        for name, _, marker in pins:
+            if name in ("torch", "torchvision"):
+                self.assertNotIn("platform_machine", marker,
+                                 f"{name}: marker mempersempit arsitektur -> 0-match senyap")
+
     def test_no_hash_mode(self):
         # Komentar boleh menyebut --hash (dokumentasi alasan); yang dilarang adalah
         # opsi pip yang benar-benar aktif.
@@ -102,11 +161,63 @@ class TestDependencyPins(unittest.TestCase):
         pins, _, _ = parsed_requirements()
         sklearn_specs = [spec for name, spec, _ in pins if name == "scikit-learn"]
         self.assertEqual(len(sklearn_specs), 1, "scikit-learn harus muncul sekali")
-        recorded = json.loads(GOLDEN.read_text(encoding="utf-8"))["recorded_with"]["scikit_learn"]
+        recorded = json.loads(GOLDEN_SVM.read_text(encoding="utf-8"))["recorded_with"]["scikit_learn"]
         self.assertEqual(
             sklearn_specs[0], f"=={recorded}",
             f"pin scikit-learn != versi artefak {recorded} (drift = angka bergeser tanpa tes merah)",
         )
+
+
+class TestWheelInventoryMatchesClaims(unittest.TestCase):
+    """Klaim README soal platform/interpreter harus punya data, bukan paragraf.
+    Sumber: `scripts/record_dependency_metadata.py` (PyPI JSON, direkam)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.data = json.loads(GOLDEN_DEPS.read_text(encoding="utf-8"))["packages"]
+
+    def test_darwin_arm64_resolvable_every_package(self):
+        for name in ("torch", "torchvision", "scikit-learn"):
+            self.assertGreater(self.data[name]["macos_arm64_wheels"], 0,
+                               f"{name}: tidak ada wheel macOS arm64 -> pin macOS bohong")
+
+    def test_intel_mac_has_no_torch_wheel(self):
+        """README: Intel Mac tidak didukung. Yang membuatnya gagal keras adalah
+        ketiadaan wheel ini, bukan marker."""
+        self.assertEqual(self.data["torch"]["macos_x86_64_wheels"], 0)
+        readme = README.read_text(encoding="utf-8")
+        self.assertIn("Apple Silicon", readme)
+        self.assertIn("macOS 14+", readme)
+
+    def test_windows_gets_installable_pins(self):
+        for name in ("torch", "torchvision"):
+            self.assertGreater(self.data[name]["win_amd64_wheels"], 0,
+                               "`sys_platform != \"linux\"` tidak akan resolve di Windows")
+
+    def test_readme_interpreter_claim_backed_by_wheels(self):
+        """3.11-3.13 didukung, 3.14 tidak. Pemblokir 3.14 adalah **wheel
+        scikit-learn** (`cp314 = 0`, hanya sdist), bukan `Requires-Python`:
+        spesifier torchvision `!=3.14.1,>=3.10` hanya mengecualikan satu patch,
+        3.14.0 lolos."""
+        for tag in ("311", "312", "313"):
+            for name in ("torch", "torchvision", "scikit-learn"):
+                info = self.data[name]
+                self.assertGreater(
+                    info["cpython_wheels"][f"cp{tag}"] + info["pure_python_wheels"], 0,
+                    f"{name}: tanpa wheel cp{tag} -> build dari sumber di Cloud",
+                )
+
+        unsupported = [name for name, info in self.data.items()
+                       if info["cpython_wheels"]["cp314"] + info["pure_python_wheels"] == 0]
+        self.assertEqual(unsupported, ["scikit-learn"],
+                         "pemblokir 3.14 berubah: periksa pin + README, atau rekam golden baru")
+        self.assertTrue(self.data["scikit-learn"]["sdist_available"],
+                        "sklearn cp314 absen: satu-satunya jalan install adalah sdist")
+        self.assertTrue(
+            SpecifierSet(self.data["torchvision"]["requires_python"]).contains("3.14.0"),
+            "bila torchvision berhenti mengizinkan 3.14.0, pemblokirnya bukan lagi sklearn",
+        )
+        self.assertIn("tidak ke 3.14", README.read_text(encoding="utf-8"))
 
 
 class TestNoFakeInterpreterPin(unittest.TestCase):
@@ -118,7 +229,7 @@ class TestNoFakeInterpreterPin(unittest.TestCase):
             )
 
     def test_readme_states_manual_step(self):
-        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        readme = README.read_text(encoding="utf-8")
         self.assertIn("Advanced settings", readme)
         self.assertIn("Apple Silicon", readme, "wheel torch 2.15.0 tidak ada untuk Intel")
 

@@ -1,0 +1,53 @@
+{
+  "source": "https://pypi.org/pypi/<package>/<version>/json",
+  "packages": {
+    "torch": {
+      "version": "2.15.0",
+      "requires_python": ">=3.11",
+      "wheel_count": 28,
+      "sdist_available": false,
+      "cpython_wheels": {
+        "cp311": 4,
+        "cp312": 4,
+        "cp313": 4,
+        "cp314": 8
+      },
+      "pure_python_wheels": 0,
+      "macos_arm64_wheels": 7,
+      "macos_x86_64_wheels": 0,
+      "win_amd64_wheels": 7
+    },
+    "torchvision": {
+      "version": "0.29.2",
+      "requires_python": "!=3.14.1,>=3.10",
+      "wheel_count": 4,
+      "sdist_available": false,
+      "cpython_wheels": {
+        "cp311": 0,
+        "cp312": 0,
+        "cp313": 0,
+        "cp314": 0
+      },
+      "pure_python_wheels": 4,
+      "macos_arm64_wheels": 1,
+      "macos_x86_64_wheels": 0,
+      "win_amd64_wheels": 1
+    },
+    "scikit-learn": {
+      "version": "1.6.1",
+      "requires_python": ">=3.9",
+      "wheel_count": 29,
+      "sdist_available": true,
+      "cpython_wheels": {
+        "cp311": 5,
+        "cp312": 5,
+        "cp313": 9,
+        "cp314": 0
+      },
+      "pure_python_wheels": 0,
+      "macos_arm64_wheels": 6,
+      "macos_x86_64_wheels": 6,
+      "win_amd64_wheels": 6
+    }
+  }
+}
