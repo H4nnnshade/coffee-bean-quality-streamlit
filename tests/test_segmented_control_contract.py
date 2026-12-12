@@ -250,7 +250,9 @@ class TestContainerSelector(unittest.TestCase):
             "border-radius: 9999px",       # full pill
             "gap: 0",                      # segments share the container edge
             "padding: 0",
-            "min-height: 48px",   # 40px M3 + 8px agar tinggi ketuk >= 48 (WCAG 2.5.5)
+            "min-height: 44px",   # 40px M3 + 4px agar tinggi ketuk >= 44 (WCAG 2.5.5 AAA)
+            "width: fit-content",  # hug: pill selebar isinya, bukan selebar kolom
+            "max-width: 100%",     # hug tetap tidak boleh melewati kolom di layar sempit
             "overflow: hidden",
         ):
             with self.subTest(prop=prop):
@@ -323,12 +325,19 @@ class TestMaterial3SegmentGeometry(unittest.TestCase):
         self.assertEqual(len(hits), 1, f"rule {suffix} wajib tepat satu: {[s for s, _ in hits]}")
         return hits[0]
 
-    def test_segments_share_equal_width(self):
+    def test_segments_size_to_their_label(self):
+        """Segmen tidak dibagi rata lagi: basis = lebar isi label.
+
+        `flex: 1 1 0` membuat dua segmen 209px berisi teks 13px (slack 75px) --
+        itu pill gemuk yang dilaporkan user. `0 1 auto` membuat segmen 104.8 /
+        89.8px, hanya 44px tingginya tetap dijaga untuk target ketuk.
+        """
         sel, body = self._rule('label[data-baseweb="radio"]')
         flat = body.replace("  ", " ")
-        for prop in ("flex: 1 1 0", "min-height: 48px", "min-width: 0"):
+        for prop in ("flex: 0 1 auto", "min-height: 44px", "min-width: 0"):
             with self.subTest(prop=prop):
                 self.assertIn(prop, flat)
+        self.assertNotIn("flex: 1 1 0", flat, "pembagian rata = sumber pill gemuk")
 
     def test_label_carries_no_typography(self):
         _, body = self._rule('label[data-baseweb="radio"]')
@@ -338,7 +347,8 @@ class TestMaterial3SegmentGeometry(unittest.TestCase):
         _, body = self._rule('label[data-baseweb="radio"] > div:last-child')
         flat = body.replace("  ", " ")
         for prop in ("font-weight: 500", "letter-spacing: 0.1px", "white-space: nowrap",
-                     "align-self: stretch", "padding: 10px var(--seg-pad-x, 16px)",
+                     "align-self: stretch", "padding: 10px 11px",
+                     "font-size: 0.8125rem", "flex: 0 0 auto",
                      "color: #1E293B"):
             with self.subTest(prop=prop):
                 self.assertIn(prop, flat)
@@ -437,14 +447,17 @@ class TestSelectorScoping(unittest.TestCase):
                            "st.radio harus terindentasi di dalam blok with st.container(...)")
 
 
-class TestGroupGetsRoomForKeying(unittest.TestCase):
-    """Grup shrink-to-fit membagi lebar ke rata-rata label, bukan ke label
-    terpanjang. Terukur di app: grup 250.8px -> segmen 124.4px -> kotak teks
-    92px, padahal "Unggah Berkas" butuh 102px; celah 9.5px itu menyalakan
-    ellipsis di label normal yang mestinya utuh. Perbaikannya meregangkan rantai
-    container, bukan memotong padding: lebar segmen = rata-rata lebar teks, jadi
-    padding tidak menambah ruang relatif sama sekali. Regresi ini tidak kelihatan
-    dari diff CSS -- cuma dari geometri yang diukur.
+class TestGroupHugsItsContent(unittest.TestCase):
+    """Pill selebar isinya, bukan selebar kolom.
+
+    Riwayatnya berbalik arah: PR #22 meregangkan grup karena grup shrink-to-fit
+    membagi lebar ke rata-rata label (grup 250.8px -> segmen 124.4px -> kotak
+    teks 92px, sedangkan "Unggah Berkas" butuh 102px) sehingga ellipsis muncul
+    di label normal. Setelah tipografi diperbaiki (13px, rule `<p>`), regresi
+    yang sama tidak terjadi lagi: segmen seukuran labelnya sendiri. Yang
+    diregangkan kini hanya rantai container (agar pill rata kiri); radiogroup
+    kembali `fit-content` karena `width: 100%` menghasilkan dua segmen 209px
+    berisi teks 82.8px -- pill gemuk yang dilaporkan user.
     """
 
     def test_group_chain_is_stretched(self):
@@ -457,43 +470,52 @@ class TestGroupGetsRoomForKeying(unittest.TestCase):
             with self.subTest(prop=prop):
                 self.assertIn(prop, flat)
 
-    def test_radiogroup_fills_but_stays_capped(self):
+    def test_radiogroup_hugs_its_content(self):
         hits = [(sel, body) for sel, body in radio_rules()
                 if sel.endswith('> div[role="radiogroup"]')]
         self.assertEqual(len(hits), 1)
-        flat = hits[0][1].replace("  ", " ")
-        for prop in ("width: 100%", "max-width: 420px", "overflow: hidden"):
+        # Komentar dibuang dulu: rationale di CSS menyebut `width: 100%` sebagai
+        # pola yang ditolak, dan assertion negatif akan menangkap teks komentar.
+        flat = re.sub(r"/\*.*?\*/", " ", hits[0][1], flags=re.S).replace("  ", " ")
+        for prop in ("width: fit-content", "max-width: 100%", "overflow: hidden",
+                     "min-height: 44px"):
             with self.subTest(prop=prop):
                 self.assertIn(prop, flat)
+        self.assertNotIn("max-width: 420px", flat,
+                         "cap 420px diganti hug; kalau cap kembali, pill melebar lagi")
+        self.assertIsNone(re.search(r"(?<![\w-])width: 100%", flat),
+                          "width: 100% = sumber pill 209px (jangan tertukar dgn max-width)")
 
 
-class TestNarrowViewportSlack(unittest.TestCase):
-    """320px = lebar acuan WCAG 1.4.10. Di situ padding 16px menyisakan kotak
-    teks 103px untuk "Unggah Berkas" 101.7px (slack 1.3px), jadi font fallback
-    yang sedikit lebih lebar memotong label normal. Slack-nya diberikan lewat
-    variabel padding, bukan rule duplikat: selector `> div:last-child` harus
-    tetap tepat satu rule supaya tipografi tidak bisa bercabang diam-diam.
+class TestTextNodeTypography(unittest.TestCase):
+    """Rule `<p>` wajib membawa tipografi sendiri.
+
+    Streamlit menata `<p>` dengan style internalnya (computed 16px). `font-size`
+    yang diwarisi dari `div:last-child` karena itu **tidak pernah** sampai ke
+    teks yang terlihat: terukur `<p>` 16px pada pill 44px, lebar "Unggah Berkas"
+    101.7px. Ini bug yang tidak kelihatan dari diff CSS -- hanya dari computed
+    style di DOM -- jadi dikunci statis di sini.
     """
 
-    def test_narrow_media_query_tightens_inline_padding(self):
-        hits = [(m, s, b) for m, s, b in media_rules() if "--seg-pad-x" in b]
-        self.assertEqual(len(hits), 1, [(m, s) for m, s, _ in hits])
-        query, _, body = hits[0]
-        self.assertIn("max-width: 360px", query)
-        self.assertIn("--seg-pad-x: 10px", body)
+    def test_text_rule_sets_13px(self):
+        hits = [(s, b) for s, b in radio_rules() if s.endswith("> div:last-child p")]
+        self.assertEqual(len(hits), 1, f"rule p wajib tepat satu: {[s for s, _ in hits]}")
+        flat = hits[0][1].replace("  ", " ")
+        for prop in ("font-size: 0.8125rem", "line-height: 1.25"):
+            with self.subTest(prop=prop):
+                self.assertIn(prop, flat, f"tipografi <p> hilang: {prop}")
+        self.assertNotIn("0.875rem", flat, "14px tidak pernah sampai ke <p> -- pakai 13px")
 
-    def test_narrow_override_is_scoped(self):
-        for _, sel, body in media_rules():
-            if "--seg-pad-x" in body:
-                with self.subTest(sel=sel):
-                    self.assertTrue(SCOPE_RE.search(sel), f"override tak ber-scope: {sel}")
-
-    def test_padding_uses_the_variable(self):
-        base = 'label[data-baseweb="radio"] > div:last-child'
-        hits = [(s, b) for s, b in radio_rules() if s.endswith(base)]
-        self.assertEqual(len(hits), 1, [s for s, _ in hits])
-        self.assertIn("padding: 10px var(--seg-pad-x, 16px)", hits[0][1])
-        self.assertNotIn("padding: 10px 10px", hits[0][1])
+    def test_padding_variable_is_gone(self):
+        """`--seg-pad-x` hanya menambal segmen sempit; hug membuatnya mati."""
+        css = strip_comments(LAYOUT.read_text(encoding="utf-8"), ".py")
+        # Komentar CSS di dalam string tidak dibuang `strip_comments` (string
+        # tidak boleh disentuh), jadi rationale yang menyebut nama variabel itu
+        # harus dibuang terpisah sebelum assertion negatif.
+        css = re.sub(r"/\*.*?\*/", " ", css, flags=re.S)
+        self.assertNotIn("--seg-pad-x", css, "variabel padding sisa -- padding sudah 11px tetap")
+        self.assertEqual([(m, s) for m, s, _ in media_rules() if SCOPE in s], [],
+                         "tidak boleh ada @media override untuk segmented (pill sudah hug)")
 
 
 class TestLongLabelDegradation(unittest.TestCase):
