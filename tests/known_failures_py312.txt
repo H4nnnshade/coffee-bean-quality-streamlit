@@ -1,8 +1,9 @@
-# python: 3.9.6
+# python: 3.12.16
 # pytest: 8.4.2
-# torch: 2.8.0
-# torchvision: 0.23.0
+# torch: 2.15.0
+# torchvision: 0.29.2
 # scikit-learn: 1.6.1
+# numpy: 2.5.5
 # count: 19
 
 tests/test_footer_contrast.py::TestFooterSurface::test_cross_style_geometry_mutations_are_caught

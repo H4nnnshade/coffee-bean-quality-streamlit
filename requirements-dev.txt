@@ -6,6 +6,12 @@
 
 # pytest 9.x melaporkan subtest sebagai SUBFAILED terpisah, 8.4.2 melipatnya ke
 # parent -> jumlah "failed" berubah walau node yang gagal sama. Pin ke versi
-# yang dipakai matriks verifikasi 3.9 supaya angka failed/passed di dua
+# yang dipakai matriks verifikasi 3.12 supaya angka failed/passed di dua
 # interpreter bisa dibandingkan apel-ke-apel.
 pytest==8.4.2
+
+# packaging diimpor langsung oleh tests/test_dependency_pins.py (Marker,
+# default_environment, Requirement, SpecifierSet). Di .venv ia murni transitif
+# (`Required-by: streamlit, pytest, altair`), jadi tanpa baris ini tes inti PR
+# hilang bersama satu-satunya paket yang menjanjikannya.
+packaging>=23.0

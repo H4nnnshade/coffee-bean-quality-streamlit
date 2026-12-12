@@ -10,11 +10,11 @@ Contoh:
     # rekam baseline interpreter lama
     .venv/bin/python -m pytest -q -rf --tb=no > /tmp/py39.txt
     python scripts/compare_failures.py --record /tmp/py39.txt \
-        --out tests/known_failures_py39.txt \
+        --out tests/known_failures_py312.txt \
         --meta python=3.9.6 --meta pytest=8.4.2 --meta torch=2.8.0
 
     # bandingkan 3.12 terhadap baseline
-    python scripts/compare_failures.py --baseline tests/known_failures_py39.txt \
+    python scripts/compare_failures.py --baseline tests/known_failures_py312.txt \
         --candidate /tmp/py312.txt
 """
 

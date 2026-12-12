@@ -34,5 +34,12 @@ torchvision==0.29.2 ; sys_platform != "linux"
 scikit-learn==1.6.1
 joblib>=1.3.0
 pillow>=10.0.0
-pandas>=2.0.0
+
+# numpy/pandas dibatasi <3 secara eksplisit. Hari ini sumbu ini sudah terkunci
+# transitif oleh `streamlit==1.50.0` (Requires-Dist: `pandas<3,>=1.4.0`,
+# `numpy<3,>=1.23`), jadi pin ini bukan penutup lubang yang sekarang terbuka --
+# nilainya: dokumentasi ABI (scikit-learn 1.6.1 di-wheel-kan terhadap numpy 2) dan
+# pertahanan saat streamlit di-bump. `test_svm_golden.py` mengunci major numpy.
+numpy>=2,<3
+pandas>=2,<3
 altair>=5.0.0

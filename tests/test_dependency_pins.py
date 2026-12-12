@@ -27,7 +27,8 @@ import json
 import pathlib
 import unittest
 
-from packaging.markers import Marker
+from packaging.markers import Marker, default_environment
+from packaging.requirements import Requirement
 from packaging.specifiers import SpecifierSet
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -44,18 +45,43 @@ EXPECTED_PINS = {
     ("torchvision", "==0.29.2", 'sys_platform != "linux"'),
 }
 
+def closed_environment(sys_platform, platform_machine, os_name, platform_system,
+                       python="3.12.16", platform_release="6.1.0",
+                       platform_version="#1 SMP PREEMPT_DYNAMIC"):
+    """Environment marker **tertutup**: kesebelas kunci `default_environment()`.
+
+    Kenapa wajib lengkap: `Marker(...).evaluate({"sys_platform": "win32"})` tetap
+    mengisi variabel yang tidak diberikan dari **interpreter host**. Diukur:
+    `Marker('platform_machine == "arm64"').evaluate({"sys_platform": "win32"})`
+    -> `True` di Mac arm64. Akibatnya matriks bisa hijau di macOS dan merah di
+    runner Linux untuk commit yang sama -- guard yang verdict-nya bergantung OS
+    penjalan bukan guard.
+    """
+    return {
+        "implementation_name": "cpython",
+        "implementation_version": python,
+        "os_name": os_name,
+        "platform_machine": platform_machine,
+        "platform_python_implementation": "CPython",
+        "platform_release": platform_release,
+        "platform_system": platform_system,
+        "platform_version": platform_version,
+        "python_full_version": python,
+        "python_version": ".".join(python.split(".")[:2]),
+        "sys_platform": sys_platform,
+    }
+
+
 # Matriks platform yang harus punya tepat satu pin jatuh tempo.
 PLATFORMS = {
-    "linux/x86_64": {"sys_platform": "linux", "platform_machine": "x86_64",
-                     "os_name": "posix", "python_version": "3.12"},
-    "linux/aarch64": {"sys_platform": "linux", "platform_machine": "aarch64",
-                      "os_name": "posix", "python_version": "3.12"},
-    "darwin/arm64": {"sys_platform": "darwin", "platform_machine": "arm64",
-                     "os_name": "posix", "python_version": "3.12"},
-    "darwin/x86_64": {"sys_platform": "darwin", "platform_machine": "x86_64",
-                      "os_name": "posix", "python_version": "3.12"},
-    "win32/AMD64": {"sys_platform": "win32", "platform_machine": "AMD64",
-                    "os_name": "nt", "python_version": "3.12"},
+    "linux/x86_64": closed_environment("linux", "x86_64", "posix", "Linux"),
+    "linux/aarch64": closed_environment("linux", "aarch64", "posix", "Linux"),
+    "darwin/arm64": closed_environment("darwin", "arm64", "posix", "Darwin",
+                                       platform_release="24.6.0"),
+    "darwin/x86_64": closed_environment("darwin", "x86_64", "posix", "Darwin",
+                                        platform_release="24.6.0"),
+    "win32/AMD64": closed_environment("win32", "AMD64", "nt", "Windows",
+                                      platform_release="10", platform_version="10.0.26100"),
 }
 
 
@@ -136,6 +162,15 @@ class TestDependencyPins(unittest.TestCase):
                     f"({'pip sukses tanpa paket' if not hits else 'pin bertumpuk'})",
                 )
 
+    def test_matrix_environments_are_closed(self):
+        """Environment matriks harus penuh: kunci yang tidak diisi dibaca dari
+        host, jadi hasilnya beda antara runner macOS dan Linux. Verdict guard
+        tidak boleh bergantung OS penjalan."""
+        keys = set(default_environment())
+        for label, environment in PLATFORMS.items():
+            self.assertEqual(set(environment), keys,
+                             f"{label}: kunci marker tidak lengkap, host akan membocor")
+
     def test_marker_never_keys_on_platform_machine(self):
         """`platform_machine == "arm64"` persis yang membuat Intel Mac/Windows
         0-match. Marker boleh membedakan platform, tidak boleh mempersempit
@@ -166,6 +201,27 @@ class TestDependencyPins(unittest.TestCase):
             sklearn_specs[0], f"=={recorded}",
             f"pin scikit-learn != versi artefak {recorded} (drift = angka bergeser tanpa tes merah)",
         )
+
+
+    def test_numpy_pandas_bounded_below_three(self):
+        """Batas atas eksplisit meski `streamlit==1.50.0` sudah menutupnya
+        transitif (`pandas<3,>=1.4.0`, `numpy<3,>=1.23`): pertahanan saat pin
+        streamlit di-bump, plus dokumentasi ABI numpy 2 untuk sklearn 1.6.1."""
+        pins, _, _ = parsed_requirements()
+        for name in ("numpy", "pandas"):
+            specs = [spec for pkg, spec, _ in pins if pkg == name]
+            self.assertEqual(len(specs), 1, f"{name} harus muncul sekali, bukan range ganda")
+            requirement = Requirement(specs[0])
+            self.assertIn("<3", str(requirement.specifier),
+                          f"{name}: tanpa batas atas -> numpy 3 bisa menyelinap saat bump")
+            self.assertIn(">=2", str(requirement.specifier))
+
+    def test_golden_has_numpy_assertion(self):
+        """Header golden memuat `numpy`, jadi harus ada asersi yang memakainya --
+        kalau tidak, angka itu cuma hiasan."""
+        source = (ROOT / "tests" / "test_svm_golden.py").read_text(encoding="utf-8")
+        self.assertIn('recorded_with"]["numpy"]', source,
+                      "numpy direkam di header tapi tidak di-assert = 'observed, not gated'")
 
 
 class TestWheelInventoryMatchesClaims(unittest.TestCase):
