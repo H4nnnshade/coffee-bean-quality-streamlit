@@ -497,13 +497,25 @@ class TestTextNodeTypography(unittest.TestCase):
     style di DOM -- jadi dikunci statis di sini.
     """
 
-    def test_text_rule_sets_13px(self):
+    def test_text_rule_sets_full_typography(self):
         hits = [(s, b) for s, b in radio_rules() if s.endswith("> div:last-child p")]
         self.assertEqual(len(hits), 1, f"rule p wajib tepat satu: {[s for s, _ in hits]}")
-        flat = hits[0][1].replace("  ", " ")
-        for prop in ("font-size: 0.8125rem", "line-height: 1.25"):
+        # Komentar dibuang dulu: rationale di CSS menyebut nama properti yang
+        # ditolak (`font-weight: 500`, `font-family: inherit`), jadi tanpa strip
+        # assertion-nya lulus/gagal karena teks komentar, bukan karena deklarasi.
+        flat = re.sub(r"/\*.*?\*/", " ", hits[0][1], flags=re.S).replace("  ", " ")
+        # Tiga properti, bukan satu: `font-size` saja menyisakan teks 13px
+        # ber-weight 400 ber-font "Source Sans" (style `<p>` bawaan Streamlit)
+        # di dalam pill M3 yang menuntut 500/600 -- terukur di DOM.
+        for prop in ("font-size: 0.8125rem", "line-height: 1.25",
+                     "font-family: var(--font-sans)", "font-weight: inherit"):
             with self.subTest(prop=prop):
                 self.assertIn(prop, flat, f"tipografi <p> hilang: {prop}")
+        self.assertNotIn("font-weight: 400", flat, "400 = weight bawaan <p>, bukan 500/600 M3")
+        self.assertNotIn("font-weight: 500", flat, "500 literal mematikan 600 di segmen aktif")
+        self.assertNotIn("font-weight: 600", flat, "600 literal mematikan 500 di segmen pasif")
+        self.assertNotIn("font-family: inherit", flat,
+                         "inherit mewarisi 'Source Sans' dari stMarkdownContainer")
         self.assertNotIn("0.875rem", flat, "14px tidak pernah sampai ke <p> -- pakai 13px")
 
     def test_padding_variable_is_gone(self):

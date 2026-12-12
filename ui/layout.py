@@ -259,11 +259,19 @@ def setup_page_config() -> None:
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        /* Tipografi WAJIB diulang di sini: `<p>` membawa style Streamlit
-           sendiri (computed 16px), jadi `font-size: 0.8125rem` di div induk
-           tidak pernah sampai ke teks yang terlihat -- terukur 16px pada pill
-           44px, lebar teks "Unggah Berkas" 101.7px. Ini bug tipografi, bukan
-           kosmetik, dan guard di tests/ mengunci kedua rule. */
+        /* Tiga properti tipografi WAJIB diulang di sini, bukan satu: `<p>`
+           membawa style Streamlit sendiri (fs 16px, fw 400, family "Source
+           Sans") sehingga warisan dari div induk tidak sampai ke teks yang
+           terlihat. Cukup `font-size` saja menghasilkan teks 13px ber-weight
+           400 ber-font Source Sans di dalam pill -- terukur di DOM.
+           - `font-family: var(--font-sans)` bukan `inherit`: induk terdekat
+             (`div[data-testid="stMarkdownContainer"]`) diberi Streamlit
+             "Source Sans", jadi `inherit` mengembalikan font yang salah.
+           - `font-weight: inherit` (bukan 500/600 literal): memberi 600 di
+             segmen aktif dan 500 di pasif tanpa rule duplikat, mengikuti
+             `:checked ~ div`. */
+        font-family: var(--font-sans);
+        font-weight: inherit;
         font-size: 0.8125rem;
         line-height: 1.25;
     }
