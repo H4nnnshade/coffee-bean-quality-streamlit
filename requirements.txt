@@ -3,10 +3,43 @@
 # div[role="radiogroup"]). Versi lain = selector bisa mati tanpa tes merah.
 # Naikkan pin hanya setelah verifikasi DOM + 8/8 focusable di versi baru.
 streamlit==1.50.0
-torch>=2.0.0
-torchvision>=0.15.0
-scikit-learn>=1.3.0
+
+# torch/torchvision dipin berpasangan: torchvision 0.29.2 merantai `torch>=2.14.0`,
+# jadi 2.15.0/0.29.2 adalah kombinasi yang diuji. `+cpu` = local version tag yang
+# hanya dipublikasikan di index PyTorch (PyPI tidak pernah menyajikannya), sehingga
+# pin eksak ini sekaligus menutup dependency confusion untuk dua baris tersebut --
+# tanpa `--hash`, karena mode hash-checking pip berlaku global (semua requirement
+# wajib `==` + hash per platform) dan sisa dependensi di berkas ini masih range.
+#
+# Linux (Community Cloud): `+cpu` menghindari ~2 GB paket `nvidia-*` yang tidak
+# pernah dipakai app ini (inference CPU). Gate: pip download --only-binary=:all:
+# + `grep -c nvidia` harus 0.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.15.0+cpu ; sys_platform == "linux"
+torchvision==0.29.2+cpu ; sys_platform == "linux"
+
+# Non-linux: `sys_platform != "linux"`, BUKAN `darwin and arm64`. Marker yang
+# terlalu sempit membuat Intel Mac / Windows tidak match baris apa pun -> pip
+# selesai rc=0 TANPA torch, app baru meledak ImportError di services/predictor.py.
+# Dengan `!= "linux"` baris ini match dan resolver gagal keras
+# (`No matching distribution found`) karena wheel torch 2.15.0 hanya ada untuk
+# macosx_14_0_arm64 (7 wheel, nol x86_64) -- pesan benar, bukan kegagalan senyap.
+torch==2.15.0 ; sys_platform != "linux"
+torchvision==0.29.2 ; sys_platform != "linux"
+
+# scikit-learn dipin ke versi training artefak. models/svm/*.joblib dipickle pada
+# 1.6.1; range terbuka membuat Cloud memasang versi terbaru dan memicu
+# InconsistentVersionWarning ("invalid results. Use at your own risk") tanpa satu
+# pun tes merah. tests/test_svm_golden.py mengunci angka decision_function.
+scikit-learn==1.6.1
 joblib>=1.3.0
 pillow>=10.0.0
-pandas>=2.0.0
+
+# numpy/pandas dibatasi <3 secara eksplisit. Hari ini sumbu ini sudah terkunci
+# transitif oleh `streamlit==1.50.0` (Requires-Dist: `pandas<3,>=1.4.0`,
+# `numpy<3,>=1.23`), jadi pin ini bukan penutup lubang yang sekarang terbuka --
+# nilainya: dokumentasi ABI (scikit-learn 1.6.1 di-wheel-kan terhadap numpy 2) dan
+# pertahanan saat streamlit di-bump. `test_svm_golden.py` mengunci major numpy.
+numpy>=2,<3
+pandas>=2,<3
 altair>=5.0.0

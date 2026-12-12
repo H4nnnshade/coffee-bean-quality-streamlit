@@ -27,14 +27,50 @@ Klasifikasi akhir diproses melalui **SVM One-vs-Rest (RBF kernel)** dengan norma
 ## 🛠️ Instalasi & Menjalankan Aplikasi
 
 ### 1. Prasyarat
-- Python 3.10+
+- **Python 3.12** (target verifikasi; `torch==2.15.0` menuntut `>=3.11`). 3.9 sudah EOL Oktober 2025.
+- **Apple Silicon, macOS 14+** untuk development di Mac. Wheel `torch 2.15.0` macOS hanya ada 7 buah, semuanya `macosx_14_0_arm64` — **nol wheel `x86_64`**, jadi Intel Mac tidak bisa `pip install` pin ini (marker tidak bisa menutupi ketiadaan wheel; turunkan pin kalau Intel harus didukung). Linux (x86_64/aarch64) memakai wheel `+cpu` dari index PyTorch.
 - Bobot model berada di `models/` dalam repo (default `MODEL_DIR`). Override lewat env `MODEL_DIR=/path/ke/models` — jangan menaruh path absolut host di source.
+
+### 1a. Deploy Streamlit Community Cloud
+Python **tidak bisa dipin lewat berkas repo**: `runtime.txt`/`.python-version` tidak dibaca, versi dipilih sekali di dialog **Advanced settings** saat deploy dan *"Python itself can't be changed after deployment"* — ubah = hapus app lalu deploy ulang.
+
+- Cloud saat ini **default ke Python 3.12**, jadi yang perlu dilakukan adalah **verifikasi**, bukan memilih: buka *Advanced settings* (atau log deploy) dan pastikan `sys.version` = 3.12. Kalau dashboard menampilkan versi lain, ubah di sana sebelum deploy pertama — sesudahnya tidak bisa.
+- App yang interpreter-nya jadi tidak didukung akan **dipaksa naik** ke versi tertua yang masih didukung, berulang. Pin di repo dipilih agar tetap resolve di interpreter lebih baru, tapi batasnya nyata: `torch 2.15.0+cpu` punya wheel Linux `cp311`–`cp315` dan `torchvision 0.29.2` bertag `py3-none` (`Requires-Python >=3.10,!=3.14.1`), **sedangkan `scikit-learn 1.6.1` berhenti di `cp313` — tidak ada wheel `cp314`** (hanya sdist yang perlu compiler). Jadi pin ini selamat dari forced bump ke **3.13**, tidak ke 3.14: kalau Cloud menaikkan default ke 3.14, `scikit-learn` harus dinaikkan pinnya dan golden SVM direkam ulang — jangan diamkan sampai deploy merah.
+- **Gate keamanan otoritatif = uji lokal** terhadap `.streamlit/config.toml` yang di-commit, bukan probe Cloud: `RUN_HANDSHAKE_TEST=1 .venv/bin/python -m pytest tests/test_handshake_config.py -q` (mutan `enableCORS=false` → merah). Probe Cloud di bawah ini **smoke deploy**, dan hasilnya `inconclusive` untuk app privat — jangan dibaca sebagai lulus keamanan.
+- **Smoke deploy, dua tahap** (Cloud dapat menyetel `STREAMLIT_SERVER_*` lewat Secrets; guard repo buta terhadap itu). Tahap 0 menentukan visibilitas app, dan tahap 1 **hanya sah** kalau app publik:
+```bash
+APP=https://<app>.streamlit.app
+# Tahap 0 — klasifikasi. JANGAN lanjut tanpa membaca ini dulu.
+curl -s -o /dev/null -D - "$APP/_stcore/health" | head -3
+#   200            -> app publik, lanjut tahap 1
+#   303 + location ke share.streamlit.io/-/auth/app -> app PRIVAT: probe di bawah
+#                     tidak pernah menyentuh app, hasilnya inconclusive (butuh sesi)
+```
+```bash
+# Tahap 1 — hanya untuk app publik (tahap 0 = 200).
+curl -s -o /dev/null -w '%{http_code}\n' -H 'Connection: Upgrade' -H 'Upgrade: websocket' \
+  -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==' \
+  -H 'Origin: https://evil.example' "$APP/_stcore/stream"    # harapan: 403
+curl -s -o /dev/null -w '%{http_code}\n' -H 'Connection: Upgrade' -H 'Upgrade: websocket' \
+  -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==' \
+  -H "Origin: $APP" "$APP/_stcore/stream"                    # harapan: 101
+```
+**Cara membaca hasilnya — jangan disederhanakan:**
+| hasil | arti |
+|---|---|
+| `_stcore/health` = **303** + `location: …/-/auth/app` | app privat. Semua probe `_stcore/*` memantul ke auth sebelum menyentuh app → **inconclusive**, bukan lulus. Varian tanpa `Origin` pun 303, jadi status ini **nol daya beda** untuk membuktikan config berlaku di runtime. |
+| `_stcore/stream` = **101** | **eskalasi Kritis, apa pun visibilitas app** — satu-satunya angka yang tetap bermakna tanpa sesi. Origin asing diterima. |
+| `_stcore/stream` = **403** dengan `Origin: evil`, **101** dengan origin app | baru sah sebagai bukti config, dan hanya setelah `_stcore/health` = `200`. |
+| `_stcore/stream` = **303** | sama seperti di atas: butuh sesi terautentikasi. Catat **untested**, jangan catat "aman". |
+
+Kalimat lama "wajib 403" **dihapus**: untuk app privat ia false-pass (`303` dibaca "bukan 101, berarti aman") dan untuk app publik yang jujur ia false-fail. Uji dengan cookie sesi terautentikasi tidak dilakukan di repo ini — dinyatakan **tidak diuji**, bukan diasumsikan aman.
 
 ### 2. Setup Virtual Environment & Dependensi
 ```bash
-python3 -m venv .venv
+python3.12 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements.txt        # runtime
+pip install -r requirements-dev.txt    # + pytest 8.4.2 (reporter yang sama dengan baseline)
 ```
 
 ### 3. Menjalankan Server Streamlit
