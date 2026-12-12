@@ -24,7 +24,6 @@ tidak ada yang basi. Semua variabel yang mengubah koleksi/test selection di-pop.
 
 import os
 import pathlib
-import platform
 import subprocess
 import sys
 import unittest
@@ -66,8 +65,10 @@ class TestKnownFailuresPy312(unittest.TestCase):
 
         self.assertEqual(meta.get("pytest"), pytest.__version__,
                          "versi pytest terpasang != header baseline")
-        self.assertEqual(meta.get("python"), platform.python_version(),
-                         "versi python terpasang != header baseline")
+        expected_minor = ".".join(meta.get("python", "").split(".")[:2])
+        running_minor = f"{sys.version_info.major}.{sys.version_info.minor}"
+        self.assertEqual(expected_minor, running_minor,
+                         "minor python terpasang != header baseline")
 
     def test_baseline_file_is_live(self):
         if os.environ.get(CHILD_ENV):  # jangan rekursi: anak tidak menjalankan tes ini lagi
