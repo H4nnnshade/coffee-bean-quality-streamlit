@@ -27,14 +27,29 @@ Klasifikasi akhir diproses melalui **SVM One-vs-Rest (RBF kernel)** dengan norma
 ## 🛠️ Instalasi & Menjalankan Aplikasi
 
 ### 1. Prasyarat
-- Python 3.10+
+- **Python 3.12** (target verifikasi; `torch==2.15.0` menuntut `>=3.11`). 3.9 sudah EOL Oktober 2025.
+- **Apple Silicon, macOS 14+** untuk development di Mac. Wheel `torch 2.15.0` macOS hanya ada 7 buah, semuanya `macosx_14_0_arm64` — **nol wheel `x86_64`**, jadi Intel Mac tidak bisa `pip install` pin ini (marker tidak bisa menutupi ketiadaan wheel; turunkan pin kalau Intel harus didukung). Linux (x86_64/aarch64) memakai wheel `+cpu` dari index PyTorch.
 - Bobot model berada di `models/` dalam repo (default `MODEL_DIR`). Override lewat env `MODEL_DIR=/path/ke/models` — jangan menaruh path absolut host di source.
+
+### 1a. Deploy Streamlit Community Cloud
+Python **tidak bisa dipin lewat berkas repo**: `runtime.txt`/`.python-version` tidak dibaca, versi dipilih sekali di dialog **Advanced settings** saat deploy dan *"Python itself can't be changed after deployment"* — ubah = hapus app lalu deploy ulang.
+
+- Cloud saat ini **default ke Python 3.12**, jadi yang perlu dilakukan adalah **verifikasi**, bukan memilih: buka *Advanced settings* (atau log deploy) dan pastikan `sys.version` = 3.12. Kalau dashboard menampilkan versi lain, ubah di sana sebelum deploy pertama — sesudahnya tidak bisa.
+- App yang interpreter-nya jadi tidak didukung akan **dipaksa naik** ke versi tertua yang masih didukung, berulang. Pin di repo dipilih agar tetap resolve di interpreter lebih baru, tapi batasnya nyata: `torch 2.15.0+cpu` punya wheel Linux `cp311`–`cp315` dan `torchvision 0.29.2` bertag `py3-none` (`Requires-Python >=3.10,!=3.14.1`), **sedangkan `scikit-learn 1.6.1` berhenti di `cp313` — tidak ada wheel `cp314`** (hanya sdist yang perlu compiler). Jadi pin ini selamat dari forced bump ke **3.13**, tidak ke 3.14: kalau Cloud menaikkan default ke 3.14, `scikit-learn` harus dinaikkan pinnya dan golden SVM direkam ulang — jangan diamkan sampai deploy merah.
+- **Probe pasca-deploy wajib** (dashboard Cloud dapat menyetel `STREAMLIT_SERVER_*` lewat Secrets, dan guard repo buta terhadap itu):
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' -H 'Connection: Upgrade' -H 'Upgrade: websocket' \
+  -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==' \
+  -H 'Origin: https://evil.example' https://<app>.streamlit.app/_stcore/stream   # wajib 403
+```
+Varian `-H "Origin: https://<app>.streamlit.app"` wajib `101`. Kalau yang pertama keluar `101` di Cloud, config repo tidak berlaku di runtime — eskalasi, jangan diabaikan.
 
 ### 2. Setup Virtual Environment & Dependensi
 ```bash
-python3 -m venv .venv
+python3.12 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements.txt        # runtime
+pip install -r requirements-dev.txt    # + pytest 8.4.2 (reporter yang sama dengan baseline)
 ```
 
 ### 3. Menjalankan Server Streamlit

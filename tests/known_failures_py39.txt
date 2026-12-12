@@ -1,0 +1,26 @@
+# python: 3.9.6
+# pytest: 8.4.2
+# torch: 2.8.0
+# torchvision: 0.23.0
+# scikit-learn: 1.6.1
+# count: 19
+
+tests/test_footer_contrast.py::TestFooterSurface::test_cross_style_geometry_mutations_are_caught
+tests/test_footer_contrast.py::TestFooterSurface::test_known_mutations_are_caught
+tests/test_footer_contrast.py::TestFooterSurface::test_wrapper_declarations_are_exactly_the_allowlist
+tests/test_footer_contrast.py::TestFooterSurface::test_zero_viewport_unit_geometry
+tests/test_ui_components.py::TestComparisonCardReviewStrip::test_known_mutations_are_caught
+tests/test_ui_components.py::TestComparisonCardReviewStrip::test_non_scalar_needs_review_never_raises_and_never_looks_clean
+tests/test_ui_components.py::TestComparisonCardReviewStrip::test_review_derive_degrades_loudly_when_rule_symbol_missing
+tests/test_ui_components.py::TestComparisonCardReviewStrip::test_review_strip_delegates_to_permodelresult_property
+tests/test_ui_components.py::TestComparisonCardReviewStrip::test_review_strip_derives_from_margins_when_attr_absent
+tests/test_ui_components.py::TestComparisonCardReviewStrip::test_review_strip_rendered_when_flagged
+tests/test_ui_components.py::TestComparisonCardReviewStrip::test_review_strip_renders_at_most_once_on_every_source
+tests/test_ui_components.py::TestComparisonCardReviewStrip::test_review_strip_sits_above_prediction_badge
+tests/test_ui_components.py::TestComparisonCardReviewStrip::test_review_strip_survives_bad_margin_shape
+tests/test_ui_components.py::TestRelativeScoreNoteWiring::test_compact_rows_captions_note_on_nonempty
+tests/test_ui_components.py::TestRelativeScoreNoteWiring::test_note_constants_not_inlined_as_literals
+tests/test_ui_components.py::TestRelativeScoreNoteWiring::test_note_free_of_banned_words
+tests/test_ui_components.py::TestRelativeScoreNoteWiring::test_probability_chart_captions_note
+tests/test_ui_components.py::TestRelativeScoreNoteWiring::test_short_note_keeps_the_calibration_clause
+tests/test_ui_components.py::TestUIComponents::test_render_probability_chart
