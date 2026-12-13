@@ -366,8 +366,9 @@ class TestMaterial3SegmentGeometry(unittest.TestCase):
 
         `flex: 1 1 0` membuat dua segmen 209px berisi teks 13px (slack 75px) --
         itu pill gemuk yang dilaporkan user. `0 1 auto` membuat segmen seukuran
-        labelnya (terukur 102.55 / 84.23px pada 12px); tinggi 32px dipegang di
-        sini supaya segmen tidak bergantung padding vertikal.
+        labelnya (terukur 59.86 / 58.75px pada 12px untuk label `Unggah` /
+        `Kamera`); tinggi 32px dipegang di sini supaya segmen tidak bergantung
+        padding vertikal.
         """
         sel, body = self._rule('label[data-baseweb="radio"]')
         flat = body.replace("  ", " ")
@@ -490,9 +491,11 @@ class TestGroupHugsItsContent(unittest.TestCase):
 
     Riwayatnya berbalik arah: PR #22 meregangkan grup karena grup shrink-to-fit
     membagi lebar ke rata-rata label (grup 250.8px -> segmen 124.4px -> kotak
-    teks 92px, sedangkan "Unggah Berkas" butuh 102px) sehingga ellipsis muncul
-    di label normal. Setelah tipografi diperbaiki (13px, rule `<p>`), regresi
-    yang sama tidak terjadi lagi: segmen seukuran labelnya sendiri. Yang
+    teks 92px, sedangkan label terpanjang saat itu butuh 102px) sehingga
+    ellipsis muncul di label normal. Label lalu dipendekkan ("Unggah"/"Kamera",
+    kotak teks 45.86px), jadi angka 102px di atas historis: menjelaskan kenapa
+    stretch dan hug sama-sama pernah dipakai, bukan ambang yang berlaku. Dengan
+    tipografi diperbaiki (12px, rule `<p>`) segmen seukuran labelnya sendiri. Yang
     diregangkan kini hanya rantai container (agar pill rata kiri); radiogroup
     kembali `fit-content` karena `width: 100%` menghasilkan dua segmen 209px
     berisi teks 82.8px -- pill gemuk yang dilaporkan user.
@@ -530,9 +533,11 @@ class TestTextNodeTypography(unittest.TestCase):
 
     Streamlit menata `<p>` dengan style internalnya (computed 16px). `font-size`
     yang diwarisi dari `div:last-child` karena itu **tidak pernah** sampai ke
-    teks yang terlihat: terukur `<p>` 16px pada pill 44px, lebar "Unggah Berkas"
-    101.7px. Ini bug yang tidak kelihatan dari diff CSS -- hanya dari computed
-    style di DOM -- jadi dikunci statis di sini.
+    teks yang terlihat: saat diukur, `<p>` tetap 16px pada pill 44px (label
+    "Unggah Berkas" kala itu 101.7px). Angka itu historis -- pill sekarang 34px
+    dan label 45.86px -- tapi mekanismenya tidak berubah, jadi tetap dikunci
+    statis di sini. Ini bug yang tidak kelihatan dari diff CSS, hanya dari
+    computed style di DOM.
     """
 
     def test_text_rule_sets_full_typography(self):
@@ -620,10 +625,6 @@ class TestPillStillPainted(unittest.TestCase):
                 self.assertIn(prop, flat, f"token pill aktif hilang: {prop}")
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class TestSharedPillAcrossWidgets(unittest.TestCase):
     """Pill upload dan pill Arsitektur wajib satu sumber, bukan dua salinan.
 
@@ -659,3 +660,66 @@ class TestSharedPillAcrossWidgets(unittest.TestCase):
         self.assertTrue(chain)
         for sel in chain:
             self.assertNotIn(RADIO, sel, f"rule radio tersempit ke satu scope: {sel}")
+
+
+class TestLabelLengthGuard(unittest.TestCase):
+    """Label tidak boleh menggelembung lagi -- lebar pill = lebar teks.
+
+    CSS sudah mentok: segmen = teks + 2x7px padding, jadi satu-satunya jalan
+    memendekkan pill adalah memendekkan label. Ambang `<= 9` karakter dipilih
+    dari kata yang dipakai sekarang ("Unggah" 6, "Kamera" 6) dengan sisa ruang
+    untuk sinonim pendek; ia tidak mengunci katanya, jadi copy masih boleh
+    berubah selama tetap pendek. Ini guard karakter, bukan px absolut.
+    """
+
+    MAX_LABEL_CHARS = 9
+
+    def _constants(self):
+        src = strip_comments(COMPONENTS.read_text(encoding="utf-8"), ".py")
+        found = dict(re.findall(r'^(INPUT_MODE_(?:UPLOAD|CAMERA)) = "([^"]*)"', src, re.M))
+        self.assertEqual(sorted(found), ["INPUT_MODE_CAMERA", "INPUT_MODE_UPLOAD"],
+                         "konstanta label mode input hilang dari ui/components.py")
+        return found
+
+    def test_each_label_stays_short(self):
+        for name, label in self._constants().items():
+            with self.subTest(const=name, label=label):
+                self.assertTrue(label, f"{name} kosong")
+                self.assertLessEqual(
+                    len(label), self.MAX_LABEL_CHARS,
+                    f"{name}={label!r} ({len(label)} karakter) menggelembungkan pill: "
+                    f"lebar segmen = lebar teks + 14px padding, dan CSS tidak bisa turun lagi",
+                )
+
+    def test_radio_options_use_the_constants_not_literals(self):
+        src = strip_comments(COMPONENTS.read_text(encoding="utf-8"), ".py")
+        radio_at = src.index('key="image_input_mode"')
+        window = src[max(0, radio_at - 800):radio_at]
+        call_at = window.rindex("st.radio(")
+        call = window[call_at:]
+        self.assertIn("options=[INPUT_MODE_UPLOAD, INPUT_MODE_CAMERA]", call.replace("\n", " "),
+                      "st.radio wajib memakai konstanta; literal di options=[...] lolos "
+                      "guard panjang karena yang diperiksa cuma konstanta")
+        for name in ("INPUT_MODE_UPLOAD", "INPUT_MODE_CAMERA"):
+            self.assertIn(name, call, f"{name} tidak dirujuk di call st.radio yang sama")
+
+    def test_old_long_labels_gone_from_code(self):
+        """Nama lama boleh tinggal di komentar (menjelaskan riwayat), tidak di kode.
+
+        Dua lapis strip: `#`/docstring Python (strip_comments) dan komentar CSS
+        `/* */` di dalam string. `strip_comments` sengaja tidak menyentuh isi
+        string -- kalau komentar CSS tidak dibuang terpisah, guard ini merah
+        karena rationale riwayat, bukan karena label hidup di kode.
+        """
+        for path in (COMPONENTS, LAYOUT):
+            src = re.sub(r"/\*.*?\*/", " ",
+                         strip_comments(path.read_text(encoding="utf-8"), path.suffix),
+                         flags=re.S)
+            for label in ("Unggah Berkas", "Kamera Live"):
+                with self.subTest(path=path.name, label=label):
+                    self.assertNotIn(label, src,
+                                     f'label lama {label!r} masih dipakai di kode {path.name}')
+
+
+if __name__ == "__main__":
+    unittest.main()

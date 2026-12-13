@@ -247,8 +247,15 @@ def render_kpi_metrics_bar(selected_split: str = DEFAULT_SPLIT) -> str:
     return str(chosen_split)
 
 
-INPUT_MODE_UPLOAD = "Unggah Berkas"
-INPUT_MODE_CAMERA = "Kamera Live"
+# Label sengaja pendek: lebar pill = lebar teks, dan user dua kali melaporkan
+# pill masih terlalu lebar. "Unggah Berkas" (88.55px @12px) + "Kamera Live"
+# (70.23px) = grup 188.78px; "Unggah"/"Kamera" = 120.61px (-36% area, tinggi
+# tetap 34px). Konteks sudah dibawa label grup "Pilih mode input citra", jadi
+# kata "Berkas"/"Live" tidak menambah makna -- dan "Upload"/"Foto" ditolak
+# karena campur bahasa / ambigu dengan hasil kamera. Jangan digemukkan lagi:
+# guard panjang di tests/test_segmented_control_contract.py akan merah.
+INPUT_MODE_UPLOAD = "Unggah"
+INPUT_MODE_CAMERA = "Kamera"
 
 
 def _camera_available() -> bool:
@@ -271,7 +278,7 @@ def _camera_hint() -> None:
                 Kamera Siap Digunakan
             </span>
             <span style="font-size: 0.75rem; color: #475569; line-height: 1.4;">
-                Tekan tombol kamera, izinkan akses browser, lalu jepret foto biji kopi. Bila kamera tidak tersedia, gunakan mode Unggah Berkas.
+                Tekan tombol kamera, izinkan akses browser, lalu jepret foto biji kopi. Bila kamera tidak tersedia, gunakan mode Unggah.
             </span>
         </div>
         """,

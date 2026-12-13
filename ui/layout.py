@@ -201,10 +201,10 @@ def setup_page_config() -> None:
         width: 100%;
     }
     :is(.st-key-upload_mode_seg, .st-key-backbone_seg) div[data-testid="stRadio"] label[data-baseweb="radio"] {
-        /* 0 1 auto: basis = lebar isi label, jadi "Unggah Berkas" dan
-           "Kamera Live" dapat porsi sesuai panjangnya (terukur 102.55 / 84.23px
-           pada 12px), bukan dibagi rata. `1 1 0` dilarang kembali: itu sumber
-           pill gemuk yang dilaporkan user. */
+        /* 0 1 auto: basis = lebar isi label, jadi "Unggah" dan "Kamera" dapat
+           porsi sesuai panjangnya (terukur 59.86 / 58.75px pada 12px), bukan
+           dibagi rata. `1 1 0` dilarang kembali: itu sumber pill gemuk yang
+           dilaporkan user. */
         flex: 0 1 auto;
         min-width: 0;
         min-height: 32px;
@@ -232,8 +232,8 @@ def setup_page_config() -> None:
         /* 7px horizontal, 0 vertikal: tinggi dipegang `min-height: 32px` di
            label, jadi padding vertikal hanya menambah tinggi tanpa menambah
            area ketuk. 7px = jarak tepi-ke-teks terkecil yang masih berbentuk
-           pill (1px border grup + 7px). Kotak teks "Unggah Berkas" 12px =
-           88.55px. */
+           pill (1px border grup + 7px). Kotak teks "Unggah" 12px = 45.86px;
+           grup dua label terukur 120.61px (2px border grup ikut terhitung). */
         padding: 0 7px;
         margin: 0;
         font-family: var(--font-sans);
@@ -322,9 +322,10 @@ def setup_page_config() -> None:
 
     /* Lebar sempit: tidak ada lagi override padding. Dulu di <=360px padding
        dirapatkan ke 10px karena `width: 100%` memaksa segmen 209px dan kotak
-       teks "Unggah Berkas" cuma 103px (slack 1.3px). Dengan pill hug 196.6px
-       dan teks 13px (82.8px), 320px (acuan WCAG 1.4.10) menyisakan ruang
-       berlebih, jadi blok @media itu dihapus -- bukan dilonggarkan. */
+       teks "Unggah Berkas" cuma 103px (slack 1.3px). Dengan pill hug 120.61px
+       dan label "Unggah"/"Kamera" (45.86 / 44.75px), 320px (acuan WCAG 1.4.10)
+       menyisakan ruang berlebih, jadi blok @media itu dihapus -- bukan
+       dilonggarkan. */
 
     /* Metric Cards - Multi-layered Depth & Compact Density */
     div[data-testid="stMetric"] {
