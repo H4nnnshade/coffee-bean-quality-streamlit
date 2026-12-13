@@ -172,6 +172,11 @@ with tab_single:
         ["MobileNetV3-Small", "ShuffleNetV2", "EfficientNet-B0"],
         horizontal=True,
         label_visibility="collapsed",
+        # `key` -> kelas `st-key-backbone_seg` di container elemen, dipakai
+        # selector `:is(.st-key-upload_mode_seg, .st-key-backbone_seg)` di
+        # ui/layout.py supaya tombol ini memakai pill yang sama dengan pemilih
+        # mode input. Tanpa key, CSS segmented tidak match sama sekali.
+        key="backbone_seg",
     )
 
     if image is None:

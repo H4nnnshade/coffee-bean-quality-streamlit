@@ -54,11 +54,22 @@ RADIO = 'div[data-testid="stRadio"]'
 SCOPE = ".st-key-upload_mode_seg"
 SCOPE_KEY = "upload_mode_seg"
 
+# Sejak pill yang sama dipakai radio Arsitektur (tab Analisis Model Tunggal),
+# rule segmented memakai satu selector `:is(...)` untuk dua scope. Bukan
+# kerapian: guard "tepat satu rule per selector" merah kalau CSS diduplikasi,
+# dan dua salinan pasti melenceng saat angka pill berikutnya berubah -- bug
+# yang sudah terjadi antara PR #22 dan #25.
+BACKBONE_SCOPE = ".st-key-backbone_seg"
+BACKBONE_KEY = "backbone_seg"
+SCOPES = (SCOPE, BACKBONE_SCOPE)
+SCOPE_SEL = f":is({', '.join(SCOPES)})"
+
 # Batas token: `.st-key-upload_mode_segX` / `.st-key-upload_mode_seg2` BUKAN
 # scope. Pencocokan substring (`startswith`, `in`) meloloskan typo satu karakter
 # dan rename kelas, padahal efeknya CSS match nol elemen sementara suite hijau --
 # persis kelas kegagalan PR #18 yang berkas ini dibuat untuk mencegah.
-SCOPE_RE = re.compile(re.escape(SCOPE) + r"(?![A-Za-z0-9_-])")
+SCOPE_RE = re.compile(r"(?:" + re.escape(SCOPE_SEL) + "|" + re.escape(SCOPE)
+                       + r"(?![A-Za-z0-9_-]))")
 
 RULE = re.compile(r"([^{}]*)\{([^{}]*)\}", re.S)
 
@@ -104,6 +115,30 @@ def media_rules():
 
 def radio_rules():
     return [(s, b) for s, b in rules() if RADIO in s]
+
+
+def selector_parts(sel: str):
+    """Pecah selector group di koma level 0 saja.
+
+    `:is(.a, .b)` membawa koma di dalam kurung. `sel.split(",")` memecahnya jadi
+    potongan yang tidak lagi diawali scope, dan guard scoping merah palsu pada
+    selector yang justru benar -- jebakan yang sama bentuknya dengan komentar
+    CSS yang mencemari assertion negatif di PR #25.
+    """
+    parts, depth, cur = [], 0, ""
+    for ch in sel:
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+        if ch == "," and depth == 0:
+            parts.append(cur.strip())
+            cur = ""
+        else:
+            cur += ch
+    if cur.strip():
+        parts.append(cur.strip())
+    return parts
 
 
 def strip_comments(text: str, suffix: str) -> str:
@@ -250,7 +285,8 @@ class TestContainerSelector(unittest.TestCase):
             "border-radius: 9999px",       # full pill
             "gap: 0",                      # segments share the container edge
             "padding: 0",
-            "min-height: 44px",   # 40px M3 + 4px agar tinggi ketuk >= 44 (WCAG 2.5.5 AAA)
+            "min-height: 32px",   # pill 34px: lolos WCAG 2.5.8 AA (24px), BUKAN 2.5.5 AAA
+            "flex-wrap: wrap",    # backbone 3 label panjang: wrap, bukan ellipsis"
             "width: fit-content",  # hug: pill selebar isinya, bukan selebar kolom
             "max-width: 100%",     # hug tetap tidak boleh melewati kolom di layar sempit
             "overflow: hidden",
@@ -329,12 +365,13 @@ class TestMaterial3SegmentGeometry(unittest.TestCase):
         """Segmen tidak dibagi rata lagi: basis = lebar isi label.
 
         `flex: 1 1 0` membuat dua segmen 209px berisi teks 13px (slack 75px) --
-        itu pill gemuk yang dilaporkan user. `0 1 auto` membuat segmen 104.8 /
-        89.8px, hanya 44px tingginya tetap dijaga untuk target ketuk.
+        itu pill gemuk yang dilaporkan user. `0 1 auto` membuat segmen seukuran
+        labelnya (terukur 102.55 / 84.23px pada 12px); tinggi 32px dipegang di
+        sini supaya segmen tidak bergantung padding vertikal.
         """
         sel, body = self._rule('label[data-baseweb="radio"]')
         flat = body.replace("  ", " ")
-        for prop in ("flex: 0 1 auto", "min-height: 44px", "min-width: 0"):
+        for prop in ("flex: 0 1 auto", "min-height: 32px", "min-width: 0"):
             with self.subTest(prop=prop):
                 self.assertIn(prop, flat)
         self.assertNotIn("flex: 1 1 0", flat, "pembagian rata = sumber pill gemuk")
@@ -347,8 +384,8 @@ class TestMaterial3SegmentGeometry(unittest.TestCase):
         _, body = self._rule('label[data-baseweb="radio"] > div:last-child')
         flat = body.replace("  ", " ")
         for prop in ("font-weight: 500", "letter-spacing: 0.1px", "white-space: nowrap",
-                     "align-self: stretch", "padding: 10px 11px",
-                     "font-size: 0.8125rem", "flex: 0 0 auto",
+                     "align-self: stretch", "padding: 0 7px",
+                     "font-size: 0.75rem", "flex: 0 0 auto",
                      "color: #1E293B"):
             with self.subTest(prop=prop):
                 self.assertIn(prop, flat)
@@ -368,7 +405,7 @@ class TestSelectorScoping(unittest.TestCase):
         # pemeriksaan prefix tapi tetap menyisakan satu rule global yang aktif.
         offenders = []
         for sel, _ in radio_rules():
-            for part in sel.split(","):
+            for part in selector_parts(sel):
                 if not SCOPE_RE.match(part.strip()):
                     offenders.append(sel)
                     break
@@ -409,6 +446,7 @@ class TestSelectorScoping(unittest.TestCase):
             '.st-key-upload_mode_segX div[data-testid="stRadio"]',
             '.st-key-upload_mode_seg2 div[data-testid="stRadio"]',
             '.st-key-upload_mode_seg-other div[data-testid="stRadio"]',
+            '.st-key-backbone_segX div[data-testid="stRadio"]',
         ):
             with self.subTest(sel=sel):
                 self.assertIsNone(SCOPE_RE.match(sel))
@@ -463,7 +501,7 @@ class TestGroupHugsItsContent(unittest.TestCase):
     def test_group_chain_is_stretched(self):
         chain = f'{SCOPE} > div[data-testid="stElementContainer"]'
         hits = [body for sel, body in rules()
-                if chain in [part.strip() for part in sel.split(",")]]
+                if chain in selector_parts(sel)]
         self.assertEqual(len(hits), 1, f"rule stretch rantai container hilang: {len(hits)}")
         flat = hits[0].replace("  ", " ")
         for prop in ("width: 100%", "align-items: stretch", "align-self: stretch"):
@@ -478,7 +516,7 @@ class TestGroupHugsItsContent(unittest.TestCase):
         # pola yang ditolak, dan assertion negatif akan menangkap teks komentar.
         flat = re.sub(r"/\*.*?\*/", " ", hits[0][1], flags=re.S).replace("  ", " ")
         for prop in ("width: fit-content", "max-width: 100%", "overflow: hidden",
-                     "min-height: 44px"):
+                     "min-height: 32px", "flex-wrap: wrap"):
             with self.subTest(prop=prop):
                 self.assertIn(prop, flat)
         self.assertNotIn("max-width: 420px", flat,
@@ -504,10 +542,10 @@ class TestTextNodeTypography(unittest.TestCase):
         # ditolak (`font-weight: 500`, `font-family: inherit`), jadi tanpa strip
         # assertion-nya lulus/gagal karena teks komentar, bukan karena deklarasi.
         flat = re.sub(r"/\*.*?\*/", " ", hits[0][1], flags=re.S).replace("  ", " ")
-        # Tiga properti, bukan satu: `font-size` saja menyisakan teks 13px
+        # Tiga properti, bukan satu: `font-size` saja menyisakan teks 12px
         # ber-weight 400 ber-font "Source Sans" (style `<p>` bawaan Streamlit)
-        # di dalam pill M3 yang menuntut 500/600 -- terukur di DOM.
-        for prop in ("font-size: 0.8125rem", "line-height: 1.25",
+        # di dalam pill yang menuntut 500/600 -- terukur di DOM.
+        for prop in ("font-size: 0.75rem", "line-height: 1.25",
                      "font-family: var(--font-sans)", "font-weight: inherit"):
             with self.subTest(prop=prop):
                 self.assertIn(prop, flat, f"tipografi <p> hilang: {prop}")
@@ -516,7 +554,7 @@ class TestTextNodeTypography(unittest.TestCase):
         self.assertNotIn("font-weight: 600", flat, "600 literal mematikan 500 di segmen pasif")
         self.assertNotIn("font-family: inherit", flat,
                          "inherit mewarisi 'Source Sans' dari stMarkdownContainer")
-        self.assertNotIn("0.875rem", flat, "14px tidak pernah sampai ke <p> -- pakai 13px")
+        self.assertNotIn("0.875rem", flat, "14px tidak pernah sampai ke <p> -- pakai 12px")
 
     def test_padding_variable_is_gone(self):
         """`--seg-pad-x` hanya menambal segmen sempit; hug membuatnya mati."""
@@ -584,3 +622,40 @@ class TestPillStillPainted(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestSharedPillAcrossWidgets(unittest.TestCase):
+    """Pill upload dan pill Arsitektur wajib satu sumber, bukan dua salinan.
+
+    Selector `:is()` yang tidak disertai `key=` di widget menghasilkan CSS yang
+    match nol elemen: suite hijau, DOM tidak tersentuh. Itu kelas kegagalan yang
+    sama dengan selector `data-baseweb` di PR #18, cuma naik satu level ke
+    penamaan widget.
+    """
+
+    def test_backbone_radio_declares_scope_key(self):
+        src = (ROOT / "app.py").read_text(encoding="utf-8")
+        self.assertIn(f'key="{BACKBONE_KEY}"', src,
+                      f"radio Arsitektur wajib punya key={BACKBONE_KEY!r}; tanpa itu "
+                      "kelas scope tidak pernah ada")
+        anchor = src.index('"Arsitektur:"')
+        window = src[anchor:anchor + 600]
+        self.assertIn(f'key="{BACKBONE_KEY}"', window,
+                      "key backbone harus berada di call st.radio yang sama dengan "
+                      "label \"Arsitektur:\", bukan widget lain")
+
+    def test_every_radio_rule_uses_the_shared_scope_selector(self):
+        offenders = [sel for sel, _ in radio_rules() if not sel.startswith(SCOPE_SEL)]
+        self.assertEqual(offenders, [],
+                         f"rule radio yang tidak memakai {SCOPE_SEL} (pill kedua widget "
+                         f"akan melenceng sendiri): {offenders}")
+
+    def test_single_scope_prefix_survives_only_for_upload_only_rules(self):
+        # Rantai container upload (`st.container(key=...)`) memang upload-only:
+        # kelas scope-nya ada di induk stElementContainer, bukan di container
+        # elemen seperti `key=` pada widget. Jadi rule chain tetap satu scope --
+        # tapi tidak boleh ada rule radio yang ikut sempit.
+        chain = [sel for sel, _ in rules() if "stElementContainer" in sel]
+        self.assertTrue(chain)
+        for sel in chain:
+            self.assertNotIn(RADIO, sel, f"rule radio tersempit ke satu scope: {sel}")

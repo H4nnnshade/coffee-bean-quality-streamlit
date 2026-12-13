@@ -156,9 +156,14 @@ def setup_page_config() -> None:
        Segment fill is painted on the inner text div (> div:last-child), which is
        stretched to the full segment box; `font-weight` inside <label> resolves to
        400 in Streamlit's DOM, so the label must not carry typography. */
-    .st-key-upload_mode_seg div[data-testid="stRadio"] > div[role="radiogroup"] {
+    :is(.st-key-upload_mode_seg, .st-key-backbone_seg) div[data-testid="stRadio"] > div[role="radiogroup"] {
         display: flex;
-        flex-wrap: nowrap;
+        /* wrap, bukan nowrap: pill yang sama dipakai radio backbone 3 opsi
+           ("MobileNetV3-Small", "ShuffleNetV2", "EfficientNet-B0") yang tidak
+           muat satu baris di 390px. nowrap + ellipsis memotong nama arsitektur;
+           wrap membiarkannya utuh jadi 2 baris. Upload (2 label pendek) tidak
+           pernah butuh baris kedua. */
+        flex-wrap: wrap;
         gap: 0 !important;
         padding: 0;
         margin: 0;
@@ -166,14 +171,16 @@ def setup_page_config() -> None:
         border-radius: 9999px;
         background: #FFFFFF;
         overflow: hidden;
-        /* 44px, bukan 40px M3: tinggi ketuk segmen = tinggi visual (tidak ada
-           area ketuk tersembunyi karena overflow:hidden memotong overlay), jadi
-           M3 minimum 40px dinaikkan ke 44px -- ambang WCAG 2.5.5 AAA. 42px
-           lolos 2.5.8 AA (24px) saja, jadi 42 bukan kandidat. */
-        min-height: 44px;
+        /* 32px + 2x border 1px = pill 34px. Turun dari 44px (WCAG 2.5.5 AAA)
+           ke 32px: lolos 2.5.8 AA (24px), TIDAK lolos 2.5.5 AAA. User meminta
+           lebih kecil dua kali setelah 44px masih terasa gemuk, dan 32px angka
+           terkecil yang masih memuat teks 12px + padding 7px tanpa memotong
+           descender. Trade-off ini keputusan produk -- jangan dikembalikan ke
+           44 tanpa keputusan baru. */
+        min-height: 32px;
         /* Hug, bukan selebar kolom. Dengan `width: 100%`, dua label pendek
-           mengisi dua segmen 209px: teks 13px di pill 209x44 menyisakan slack
-           75px, dan itu yang terlihat tidak proporsional. `fit-content` membuat
+           mengisi dua segmen 209px: teks 12px di pill 209x44 menyisakan slack
+           96px, dan itu yang terlihat tidak proporsional. `fit-content` membuat
            pill selebar isinya (terukur 196.6px di 1440px), `max-width: 100%`
            menjaganya tidak melewati kolom di layar sempit. */
         width: fit-content;
@@ -193,14 +200,14 @@ def setup_page_config() -> None:
         align-self: stretch;
         width: 100%;
     }
-    .st-key-upload_mode_seg div[data-testid="stRadio"] label[data-baseweb="radio"] {
+    :is(.st-key-upload_mode_seg, .st-key-backbone_seg) div[data-testid="stRadio"] label[data-baseweb="radio"] {
         /* 0 1 auto: basis = lebar isi label, jadi "Unggah Berkas" dan
-           "Kamera Live" dapat porsi sesuai panjangnya (terukur 104.8 / 89.8px),
-           bukan dibagi rata 209px. `1 1 0` dilarang kembali: itu sumber pill
-           gemuk yang dilaporkan user. */
+           "Kamera Live" dapat porsi sesuai panjangnya (terukur 102.55 / 84.23px
+           pada 12px), bukan dibagi rata. `1 1 0` dilarang kembali: itu sumber
+           pill gemuk yang dilaporkan user. */
         flex: 0 1 auto;
         min-width: 0;
-        min-height: 44px;
+        min-height: 32px;
         margin: 0;
         padding: 0;
         border: none;
@@ -212,28 +219,28 @@ def setup_page_config() -> None:
         position: relative;
         cursor: pointer;
     }
-    .st-key-upload_mode_seg div[data-testid="stRadio"] label[data-baseweb="radio"] > div:first-child {
+    :is(.st-key-upload_mode_seg, .st-key-backbone_seg) div[data-testid="stRadio"] label[data-baseweb="radio"] > div:first-child {
         display: none;
     }
-    .st-key-upload_mode_seg div[data-testid="stRadio"] label[data-baseweb="radio"] > div:last-child {
+    :is(.st-key-upload_mode_seg, .st-key-backbone_seg) div[data-testid="stRadio"] label[data-baseweb="radio"] > div:last-child {
         flex: 0 0 auto;
         min-width: 0;
         align-self: stretch;
         display: flex;
         align-items: center;
         justify-content: center;
-        /* 11px, bukan 16px M3: pill sudah hug, jadi padding hanya menentukan
-           jarak tepi ke teks (kotak teks "Unggah Berkas" 13px = 82.8px).
-           Variabel `--seg-pad-x` dibuang: satu-satunya alasannya ada adalah
-           menambal segmen 209px yang sempit di 320px, dan tekanan itu hilang
-           setelah hug. */
-        padding: 10px 11px;
+        /* 7px horizontal, 0 vertikal: tinggi dipegang `min-height: 32px` di
+           label, jadi padding vertikal hanya menambah tinggi tanpa menambah
+           area ketuk. 7px = jarak tepi-ke-teks terkecil yang masih berbentuk
+           pill (1px border grup + 7px). Kotak teks "Unggah Berkas" 12px =
+           88.55px. */
+        padding: 0 7px;
         margin: 0;
         font-family: var(--font-sans);
-        /* 13px wajib di sini DAN di rule <p> di bawah. Rule <p> milik Streamlit
+        /* 12px wajib di sini DAN di rule <p> di bawah. Rule <p> milik Streamlit
            (computed 16px) mengalahkan font-size warisan dari div ini, jadi nilai
            di baris ini saja tidak pernah sampai ke teks yang terlihat. */
-        font-size: 0.8125rem;
+        font-size: 0.75rem;
         font-weight: 500;
         letter-spacing: 0.1px;
         line-height: 1.25;
@@ -248,12 +255,12 @@ def setup_page_config() -> None:
        mengellipsis adalah anak block-nya, yaitu <p> di dalam
        div[data-testid="stMarkdownContainer"]; wrapper itu butuh min-width:0
        supaya boleh menyusut lebih kecil dari kontennya. */
-    .st-key-upload_mode_seg div[data-testid="stRadio"] label[data-baseweb="radio"] > div:last-child > div[data-testid="stMarkdownContainer"] {
+    :is(.st-key-upload_mode_seg, .st-key-backbone_seg) div[data-testid="stRadio"] label[data-baseweb="radio"] > div:last-child > div[data-testid="stMarkdownContainer"] {
         min-width: 0;
         max-width: 100%;
         overflow: hidden;
     }
-    .st-key-upload_mode_seg div[data-testid="stRadio"] label[data-baseweb="radio"] > div:last-child p {
+    :is(.st-key-upload_mode_seg, .st-key-backbone_seg) div[data-testid="stRadio"] label[data-baseweb="radio"] > div:last-child p {
         margin: 0;
         max-width: 100%;
         overflow: hidden;
@@ -272,24 +279,24 @@ def setup_page_config() -> None:
              `:checked ~ div`. */
         font-family: var(--font-sans);
         font-weight: inherit;
-        font-size: 0.8125rem;
+        font-size: 0.75rem;
         line-height: 1.25;
     }
-    .st-key-upload_mode_seg div[data-testid="stRadio"] label[data-baseweb="radio"]:hover > div:last-child {
+    :is(.st-key-upload_mode_seg, .st-key-backbone_seg) div[data-testid="stRadio"] label[data-baseweb="radio"]:hover > div:last-child {
         /* M3 hover: 8% on-surface overlay on the unselected segment */
         background: rgba(30, 41, 59, 0.08);
     }
-    .st-key-upload_mode_seg div[data-testid="stRadio"] label[data-baseweb="radio"] input[type="radio"]:checked ~ div {
+    :is(.st-key-upload_mode_seg, .st-key-backbone_seg) div[data-testid="stRadio"] label[data-baseweb="radio"] input[type="radio"]:checked ~ div {
         /* M3 selected: primary container fill + on-primary label */
         background: #7047EB !important;
         color: #FFFFFF !important;
         font-weight: 600;
     }
-    .st-key-upload_mode_seg div[data-testid="stRadio"] label[data-baseweb="radio"]:active > div:last-child {
+    :is(.st-key-upload_mode_seg, .st-key-backbone_seg) div[data-testid="stRadio"] label[data-baseweb="radio"]:active > div:last-child {
         /* M3 pressed: 12% on-surface; selected segment keeps its !important fill */
         background: rgba(30, 41, 59, 0.12);
     }
-    .st-key-upload_mode_seg div[data-testid="stRadio"] label[data-baseweb="radio"] input[type="radio"] {
+    :is(.st-key-upload_mode_seg, .st-key-backbone_seg) div[data-testid="stRadio"] label[data-baseweb="radio"] input[type="radio"] {
         /* sr-only: keep native radio in tab order (WCAG 2.1.1 Keyboard) */
         opacity: 0;
         position: absolute;
@@ -300,7 +307,7 @@ def setup_page_config() -> None:
         pointer-events: none;
         border: 0;
     }
-    .st-key-upload_mode_seg div[data-testid="stRadio"] label[data-baseweb="radio"] input[type="radio"]:focus-visible ~ div {
+    :is(.st-key-upload_mode_seg, .st-key-backbone_seg) div[data-testid="stRadio"] label[data-baseweb="radio"] input[type="radio"]:focus-visible ~ div {
         /* focus ring on the pill; sibling combinator, no :has() dependency.
            Inset (-3px) because the container has overflow:hidden and would clip
            an outward ring. */
