@@ -171,16 +171,17 @@ def setup_page_config() -> None:
         border-radius: 9999px;
         background: #FFFFFF;
         overflow: hidden;
-        /* 32px + 2x border 1px = pill 34px. Turun dari 44px (WCAG 2.5.5 AAA)
-           ke 32px: lolos 2.5.8 AA (24px), TIDAK lolos 2.5.5 AAA. User meminta
-           lebih kecil dua kali setelah 44px masih terasa gemuk, dan 32px angka
-           terkecil yang masih memuat teks 12px + padding 7px tanpa memotong
-           descender. Trade-off ini keputusan produk -- jangan dikembalikan ke
-           44 tanpa keputusan baru. */
-        min-height: 32px;
+        /* 44px + 2x border 1px = pill 46px: kembali ke target ketuk WCAG 2.5.5
+           AAA. Riwayatnya berbalik -- 44 -> 32 -> 44. Penurunan ke 32px dulu
+           dibayar dengan pelepasan AAA; setelah label dipendekkan ("Unggah" /
+           "Kamera", grup 120.61px), tinggi hampir gratis: min-height tidak
+           menyentuh lebar sama sekali (diukur: 132.08px sebelum dan sesudah).
+           Kenaikan 120.61 -> 132.08 murni dari padding 7 -> 8px, bukan tinggi.
+           Jangan diturunkan lagi tanpa keputusan produk baru. */
+        min-height: 44px;
         /* Hug, bukan selebar kolom. Dengan `width: 100%`, dua label pendek
-           mengisi dua segmen 209px: teks 12px di pill 209x44 menyisakan slack
-           96px, dan itu yang terlihat tidak proporsional. `fit-content` membuat
+           mengisi dua segmen 209px: teks 13px di pill 209x46 menyisakan slack
+           92px, dan itu yang terlihat tidak proporsional. `fit-content` membuat
            pill selebar isinya (terukur 196.6px di 1440px), `max-width: 100%`
            menjaganya tidak melewati kolom di layar sempit. */
         width: fit-content;
@@ -202,12 +203,12 @@ def setup_page_config() -> None:
     }
     :is(.st-key-upload_mode_seg, .st-key-backbone_seg) div[data-testid="stRadio"] label[data-baseweb="radio"] {
         /* 0 1 auto: basis = lebar isi label, jadi "Unggah" dan "Kamera" dapat
-           porsi sesuai panjangnya (terukur 59.86 / 58.75px pada 12px), bukan
+           porsi sesuai panjangnya (terukur 65.64 / 64.44px pada 13px), bukan
            dibagi rata. `1 1 0` dilarang kembali: itu sumber pill gemuk yang
            dilaporkan user. */
         flex: 0 1 auto;
         min-width: 0;
-        min-height: 32px;
+        min-height: 44px;
         margin: 0;
         padding: 0;
         border: none;
@@ -229,18 +230,19 @@ def setup_page_config() -> None:
         display: flex;
         align-items: center;
         justify-content: center;
-        /* 7px horizontal, 0 vertikal: tinggi dipegang `min-height: 32px` di
+        /* 8px horizontal, 0 vertikal: tinggi dipegang `min-height: 44px` di
            label, jadi padding vertikal hanya menambah tinggi tanpa menambah
-           area ketuk. 7px = jarak tepi-ke-teks terkecil yang masih berbentuk
-           pill (1px border grup + 7px). Kotak teks "Unggah" 12px = 45.86px;
-           grup dua label terukur 120.61px (2px border grup ikut terhitung). */
-        padding: 0 7px;
+           area ketuk. 8px = jarak tepi-ke-teks yang memberi napas pada teks
+           13px (1px border grup + 8px). Kotak teks "Unggah" 13px = 49.64px,
+           "Kamera" = 48.44px; grup dua label terukur 132.08px (2x8 padding +
+           2px border grup ikut terhitung). Invarian: segmen - kotak teks = 16. */
+        padding: 0 8px;
         margin: 0;
         font-family: var(--font-sans);
-        /* 12px wajib di sini DAN di rule <p> di bawah. Rule <p> milik Streamlit
+        /* 13px wajib di sini DAN di rule <p> di bawah. Rule <p> milik Streamlit
            (computed 16px) mengalahkan font-size warisan dari div ini, jadi nilai
            di baris ini saja tidak pernah sampai ke teks yang terlihat. */
-        font-size: 0.75rem;
+        font-size: 0.8125rem;
         font-weight: 500;
         letter-spacing: 0.1px;
         line-height: 1.25;
@@ -279,7 +281,7 @@ def setup_page_config() -> None:
              `:checked ~ div`. */
         font-family: var(--font-sans);
         font-weight: inherit;
-        font-size: 0.75rem;
+        font-size: 0.8125rem;
         line-height: 1.25;
     }
     :is(.st-key-upload_mode_seg, .st-key-backbone_seg) div[data-testid="stRadio"] label[data-baseweb="radio"]:hover > div:last-child {
@@ -322,8 +324,8 @@ def setup_page_config() -> None:
 
     /* Lebar sempit: tidak ada lagi override padding. Dulu di <=360px padding
        dirapatkan ke 10px karena `width: 100%` memaksa segmen 209px dan kotak
-       teks "Unggah Berkas" cuma 103px (slack 1.3px). Dengan pill hug 120.61px
-       dan label "Unggah"/"Kamera" (45.86 / 44.75px), 320px (acuan WCAG 1.4.10)
+       teks "Unggah Berkas" cuma 103px (slack 1.3px). Dengan pill hug 132.08px
+       dan label "Unggah"/"Kamera" (49.64 / 48.44px), 320px (acuan WCAG 1.4.10)
        menyisakan ruang berlebih, jadi blok @media itu dihapus -- bukan
        dilonggarkan. */
 

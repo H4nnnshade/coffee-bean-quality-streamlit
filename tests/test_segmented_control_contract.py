@@ -285,7 +285,7 @@ class TestContainerSelector(unittest.TestCase):
             "border-radius: 9999px",       # full pill
             "gap: 0",                      # segments share the container edge
             "padding: 0",
-            "min-height: 32px",   # pill 34px: lolos WCAG 2.5.8 AA (24px), BUKAN 2.5.5 AAA
+            "min-height: 44px",   # pill 46px: target ketuk WCAG 2.5.5 AAA (44px)
             "flex-wrap: wrap",    # backbone 3 label panjang: wrap, bukan ellipsis"
             "width: fit-content",  # hug: pill selebar isinya, bukan selebar kolom
             "max-width: 100%",     # hug tetap tidak boleh melewati kolom di layar sempit
@@ -366,13 +366,13 @@ class TestMaterial3SegmentGeometry(unittest.TestCase):
 
         `flex: 1 1 0` membuat dua segmen 209px berisi teks 13px (slack 75px) --
         itu pill gemuk yang dilaporkan user. `0 1 auto` membuat segmen seukuran
-        labelnya (terukur 59.86 / 58.75px pada 12px untuk label `Unggah` /
-        `Kamera`); tinggi 32px dipegang di sini supaya segmen tidak bergantung
-        padding vertikal.
+        labelnya (terukur 65.64 / 64.44px pada 13px untuk label `Unggah` /
+        `Kamera`); tinggi 44px dipegang di sini supaya segmen tidak bergantung
+        padding vertikal dan tetap memenuhi target ketuk WCAG 2.5.5 AAA.
         """
         sel, body = self._rule('label[data-baseweb="radio"]')
         flat = body.replace("  ", " ")
-        for prop in ("flex: 0 1 auto", "min-height: 32px", "min-width: 0"):
+        for prop in ("flex: 0 1 auto", "min-height: 44px", "min-width: 0"):
             with self.subTest(prop=prop):
                 self.assertIn(prop, flat)
         self.assertNotIn("flex: 1 1 0", flat, "pembagian rata = sumber pill gemuk")
@@ -385,8 +385,8 @@ class TestMaterial3SegmentGeometry(unittest.TestCase):
         _, body = self._rule('label[data-baseweb="radio"] > div:last-child')
         flat = body.replace("  ", " ")
         for prop in ("font-weight: 500", "letter-spacing: 0.1px", "white-space: nowrap",
-                     "align-self: stretch", "padding: 0 7px",
-                     "font-size: 0.75rem", "flex: 0 0 auto",
+                     "align-self: stretch", "padding: 0 8px",
+                     "font-size: 0.8125rem", "flex: 0 0 auto",
                      "color: #1E293B"):
             with self.subTest(prop=prop):
                 self.assertIn(prop, flat)
@@ -493,9 +493,9 @@ class TestGroupHugsItsContent(unittest.TestCase):
     membagi lebar ke rata-rata label (grup 250.8px -> segmen 124.4px -> kotak
     teks 92px, sedangkan label terpanjang saat itu butuh 102px) sehingga
     ellipsis muncul di label normal. Label lalu dipendekkan ("Unggah"/"Kamera",
-    kotak teks 45.86px), jadi angka 102px di atas historis: menjelaskan kenapa
+    kotak teks 49.64px), jadi angka 102px di atas historis: menjelaskan kenapa
     stretch dan hug sama-sama pernah dipakai, bukan ambang yang berlaku. Dengan
-    tipografi diperbaiki (12px, rule `<p>`) segmen seukuran labelnya sendiri. Yang
+    tipografi diperbaiki (13px, rule `<p>`) segmen seukuran labelnya sendiri. Yang
     diregangkan kini hanya rantai container (agar pill rata kiri); radiogroup
     kembali `fit-content` karena `width: 100%` menghasilkan dua segmen 209px
     berisi teks 82.8px -- pill gemuk yang dilaporkan user.
@@ -519,7 +519,7 @@ class TestGroupHugsItsContent(unittest.TestCase):
         # pola yang ditolak, dan assertion negatif akan menangkap teks komentar.
         flat = re.sub(r"/\*.*?\*/", " ", hits[0][1], flags=re.S).replace("  ", " ")
         for prop in ("width: fit-content", "max-width: 100%", "overflow: hidden",
-                     "min-height: 32px", "flex-wrap: wrap"):
+                     "min-height: 44px", "flex-wrap: wrap"):
             with self.subTest(prop=prop):
                 self.assertIn(prop, flat)
         self.assertNotIn("max-width: 420px", flat,
@@ -534,8 +534,8 @@ class TestTextNodeTypography(unittest.TestCase):
     Streamlit menata `<p>` dengan style internalnya (computed 16px). `font-size`
     yang diwarisi dari `div:last-child` karena itu **tidak pernah** sampai ke
     teks yang terlihat: saat diukur, `<p>` tetap 16px pada pill 44px (label
-    "Unggah Berkas" kala itu 101.7px). Angka itu historis -- pill sekarang 34px
-    dan label 45.86px -- tapi mekanismenya tidak berubah, jadi tetap dikunci
+    "Unggah Berkas" kala itu 101.7px). Angka itu historis -- pill sekarang 46px
+    dan label 49.64px -- tapi mekanismenya tidak berubah, jadi tetap dikunci
     statis di sini. Ini bug yang tidak kelihatan dari diff CSS, hanya dari
     computed style di DOM.
     """
@@ -547,10 +547,10 @@ class TestTextNodeTypography(unittest.TestCase):
         # ditolak (`font-weight: 500`, `font-family: inherit`), jadi tanpa strip
         # assertion-nya lulus/gagal karena teks komentar, bukan karena deklarasi.
         flat = re.sub(r"/\*.*?\*/", " ", hits[0][1], flags=re.S).replace("  ", " ")
-        # Tiga properti, bukan satu: `font-size` saja menyisakan teks 12px
+        # Tiga properti, bukan satu: `font-size` saja menyisakan teks 13px
         # ber-weight 400 ber-font "Source Sans" (style `<p>` bawaan Streamlit)
         # di dalam pill yang menuntut 500/600 -- terukur di DOM.
-        for prop in ("font-size: 0.75rem", "line-height: 1.25",
+        for prop in ("font-size: 0.8125rem", "line-height: 1.25",
                      "font-family: var(--font-sans)", "font-weight: inherit"):
             with self.subTest(prop=prop):
                 self.assertIn(prop, flat, f"tipografi <p> hilang: {prop}")
@@ -559,7 +559,7 @@ class TestTextNodeTypography(unittest.TestCase):
         self.assertNotIn("font-weight: 600", flat, "600 literal mematikan 500 di segmen pasif")
         self.assertNotIn("font-family: inherit", flat,
                          "inherit mewarisi 'Source Sans' dari stMarkdownContainer")
-        self.assertNotIn("0.875rem", flat, "14px tidak pernah sampai ke <p> -- pakai 12px")
+        self.assertNotIn("0.875rem", flat, "14px tidak pernah sampai ke <p> -- pakai 13px")
 
     def test_padding_variable_is_gone(self):
         """`--seg-pad-x` hanya menambal segmen sempit; hug membuatnya mati."""
@@ -568,7 +568,7 @@ class TestTextNodeTypography(unittest.TestCase):
         # tidak boleh disentuh), jadi rationale yang menyebut nama variabel itu
         # harus dibuang terpisah sebelum assertion negatif.
         css = re.sub(r"/\*.*?\*/", " ", css, flags=re.S)
-        self.assertNotIn("--seg-pad-x", css, "variabel padding sisa -- padding sudah 11px tetap")
+        self.assertNotIn("--seg-pad-x", css, "variabel padding sisa -- padding sudah 8px tetap")
         self.assertEqual([(m, s) for m, s, _ in media_rules() if SCOPE in s], [],
                          "tidak boleh ada @media override untuk segmented (pill sudah hug)")
 
